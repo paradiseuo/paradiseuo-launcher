@@ -9,6 +9,9 @@ internal static class CONSTANTS {
     public const string LAUNCHER_LATEST_URL = "https://github.com/PlayTazUO/TUO-Launcher/releases/latest";
     public const string NET472_CHANNEL_RELEASE_URL = "https://api.github.com/repos/PlayTazUO/TazUO/releases/tags/TazUO-Legacy";
     public const string CHANGE_LOG_URL = "https://raw.githubusercontent.com/PlayTazUO/TazUO/refs/heads/{0}/CHANGELOG.md";
+    // Community maintained list of selectable server presets. Kept in its own repo so server owners can
+    // add/update their entry via a pull request without needing a launcher release.
+    public const string SERVER_PRESETS_URL = "https://raw.githubusercontent.com/PlayTazUO/TUO-Server-Presets/main/servers.json";
     public const string REMOTE_VERSION_FORMAT = "Remote Version: {0}";
     public const string LOCAL_VERSION_FORMAT = "Local Version: {0}";
     public const string CLIENT_DIRECTORY_NAME = "TazUO";

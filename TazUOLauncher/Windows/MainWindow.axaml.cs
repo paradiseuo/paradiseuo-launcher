@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -10,6 +11,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Markdig;
 
@@ -24,10 +27,13 @@ public partial class MainWindow : Window
     private ProfileEditorWindow? profileWindow;
     private Profile? selectedProfile;
     private RelayCommand? refreshPRBuildsCommand;
+    private IImage? defaultBackground;
     public MainWindow()
     {
         Instance = this;
         InitializeComponent();
+
+        defaultBackground = BackgroundImage.Source;
 
         DataContext = viewModel = new MainWindowViewModel();
 
@@ -36,6 +42,9 @@ public partial class MainWindow : Window
         viewModel.LegacyChannelSelected = LauncherSettings.GetLauncherSaveFile.DownloadChannel == ReleaseChannel.NET472;
 
         InitPRBuildsMenu();
+
+        // Warm the server preset cache so presets are ready as soon as the profile editor opens.
+        _ = ServerPresetManager.GetPresetsAsync();
 
         _ = DoChecksAsync();
         LoadProfiles();
@@ -121,17 +130,50 @@ public partial class MainWindow : Window
     }
     private void SetProfileSelectorComboBox()
     {
-        viewModel.Profiles = [CONSTANTS.EDIT_PROFILES, .. ProfileManager.GetProfileNames()];
+        var items = new ObservableCollection<ProfileSelectorItem>
+        {
+            new ProfileSelectorItem { Name = CONSTANTS.EDIT_PROFILES, IsEditProfiles = true }
+        };
+
+        foreach (var name in ProfileManager.GetProfileNames())
+        {
+            items.Add(new ProfileSelectorItem { Name = name });
+        }
+
+        viewModel.Profiles = items;
 
         int i = 0;
-        foreach (var s in viewModel.Profiles)
+        foreach (var item in items)
         {
-            if (s == LauncherSettings.GetLauncherSaveFile.LastSelectedProfileName)
+            if (item.Name == LauncherSettings.GetLauncherSaveFile.LastSelectedProfileName)
             {
                 ProfileSelector.SelectedIndex = i;
                 break;
             }
             i++;
+        }
+
+        _ = LoadProfileIconsAsync(items);
+    }
+
+    /// <summary>Loads each profile's dropdown icon from the public preset matching its server address and port.</summary>
+    private async Task LoadProfileIconsAsync(IEnumerable<ProfileSelectorItem> items)
+    {
+        var presets = await ServerPresetManager.GetPresetsAsync();
+
+        foreach (var item in items)
+        {
+            if (item.IsEditProfiles) continue;
+
+            var profile = ProfileManager.AllProfiles.FirstOrDefault(p => p.Name == item.Name);
+            if (profile == null) continue;
+
+            var preset = ServerPresetManager.FindByServer(presets, profile.CUOSettings.IP, profile.CUOSettings.Port);
+            if (preset == null || string.IsNullOrWhiteSpace(preset.Icon)) continue;
+
+            var bitmap = await RemoteImageLoader.LoadAsync(preset.Icon);
+            if (bitmap != null)
+                await Dispatcher.UIThread.InvokeAsync(() => item.Icon = bitmap);
         }
     }
     private void CheckLauncherVersion()
@@ -356,18 +398,72 @@ public partial class MainWindow : Window
         var dd = ((ComboBox)sender);
         if (dd == null) return;
 
-        if (dd.SelectedIndex == 0)
+        if (dd.SelectedItem is not ProfileSelectorItem item) return;
+
+        if (item.IsEditProfiles)
         { //Edit Profile
             OpenEditProfiles();
             dd.SelectedIndex = -1;
         }
-        else if (dd.SelectedItem != null && dd.SelectedItem is string si)
+        else if (ProfileManager.TryFindProfile(item.Name, out selectedProfile) && selectedProfile != null)
         {
-            if (si != null)
-                if (ProfileManager.TryFindProfile(si, out selectedProfile) && selectedProfile != null)
-                    LauncherSettings.GetLauncherSaveFile.LastSelectedProfileName = selectedProfile.Name;
+            LauncherSettings.GetLauncherSaveFile.LastSelectedProfileName = selectedProfile.Name;
+            UpdateServerInfo(selectedProfile);
         }
     }
+    /// <summary>
+    /// Updates the bottom-left server icon/website and background for the selected profile, using the
+    /// public preset that matches the profile's server address and port. Hidden when no preset matches
+    /// or the matching preset has none set.
+    /// </summary>
+    private async void UpdateServerInfo(Profile profile)
+    {
+        var preset = await ServerPresetManager.FindByServerAsync(profile.CUOSettings.IP, profile.CUOSettings.Port);
+
+        // Ignore the result if the user changed profiles while the presets were loading.
+        if (selectedProfile != profile) return;
+
+        string website = preset?.Website ?? string.Empty;
+        string iconUrl = preset?.Icon ?? string.Empty;
+        string backgroundUrl = preset?.Background ?? string.Empty;
+
+        viewModel.ServerWebsite = website;
+        viewModel.ServerHasWebsite = !string.IsNullOrWhiteSpace(website);
+        viewModel.ServerHasIcon = !string.IsNullOrWhiteSpace(iconUrl);
+        viewModel.ServerIconBitmap = null;
+        viewModel.ShowServerInfo = viewModel.ServerHasWebsite || viewModel.ServerHasIcon;
+
+        _ = UpdateBackgroundAsync(profile, backgroundUrl);
+
+        if (!viewModel.ServerHasIcon) return;
+
+        var bitmap = await RemoteImageLoader.LoadAsync(iconUrl);
+        // Ignore the result if the user changed profiles while the icon was loading.
+        if (bitmap != null && selectedProfile == profile)
+            viewModel.ServerIconBitmap = bitmap;
+    }
+
+    /// <summary>Applies the custom background image, falling back to the default when unset.</summary>
+    private async Task UpdateBackgroundAsync(Profile profile, string backgroundUrl)
+    {
+        if (string.IsNullOrWhiteSpace(backgroundUrl))
+        {
+            BackgroundImage.Source = defaultBackground;
+            return;
+        }
+
+        var bitmap = await RemoteImageLoader.LoadAsync(backgroundUrl);
+        // Ignore the result if the user changed profiles while the image was loading.
+        if (selectedProfile == profile)
+            BackgroundImage.Source = bitmap ?? defaultBackground;
+    }
+
+    public void OpenServerWebsiteClicked(object sender, RoutedEventArgs args)
+    {
+        if (!string.IsNullOrWhiteSpace(viewModel.ServerWebsite))
+            WebLinks.OpenURLInBrowser(viewModel.ServerWebsite);
+    }
+
     /// <summary>Downloads and launches the updater for the latest launcher release.</summary>
     public async void GoToLauncherDownload(object sender, RoutedEventArgs args)
     {
@@ -626,7 +722,7 @@ public partial class MainWindow : Window
 
 public class MainWindowViewModel : INotifyPropertyChanged
 {
-    private ObservableCollection<string> profiles = new ObservableCollection<string>();
+    private ObservableCollection<ProfileSelectorItem> profiles = new ObservableCollection<ProfileSelectorItem>();
     private bool showDownloadProgressBar = BuildInfo.IsDebug;
     private int downloadProgressBarPercent;
     private bool showDownloadAvailableButton = BuildInfo.IsDebug;
@@ -644,6 +740,57 @@ public class MainWindowViewModel : INotifyPropertyChanged
     private bool autoApplyUpdates = LauncherSettings.GetLauncherSaveFile.AutoDownloadUpdates;
     private string newsContentString = "Gathering news...";
     private ObservableCollection<PRBuildMenuItem> prBuilds = new ObservableCollection<PRBuildMenuItem>();
+    private bool showServerInfo;
+    private bool serverHasIcon;
+    private bool serverHasWebsite;
+    private Bitmap? serverIconBitmap;
+    private string serverWebsite = string.Empty;
+
+    public string ServerWebsite
+    {
+        get => serverWebsite;
+        set
+        {
+            serverWebsite = value;
+            OnPropertyChanged(nameof(ServerWebsite));
+        }
+    }
+    public bool ShowServerInfo
+    {
+        get => showServerInfo;
+        set
+        {
+            showServerInfo = value;
+            OnPropertyChanged(nameof(ShowServerInfo));
+        }
+    }
+    public bool ServerHasIcon
+    {
+        get => serverHasIcon;
+        set
+        {
+            serverHasIcon = value;
+            OnPropertyChanged(nameof(ServerHasIcon));
+        }
+    }
+    public bool ServerHasWebsite
+    {
+        get => serverHasWebsite;
+        set
+        {
+            serverHasWebsite = value;
+            OnPropertyChanged(nameof(ServerHasWebsite));
+        }
+    }
+    public Bitmap? ServerIconBitmap
+    {
+        get => serverIconBitmap;
+        set
+        {
+            serverIconBitmap = value;
+            OnPropertyChanged(nameof(ServerIconBitmap));
+        }
+    }
 
     public ObservableCollection<PRBuildMenuItem> PRBuilds
     {
@@ -655,7 +802,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
         }
     }
 
-    public ObservableCollection<string> Profiles
+    public ObservableCollection<ProfileSelectorItem> Profiles
     {
         get => profiles;
         set
@@ -663,8 +810,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
             profiles = value;
             OnPropertyChanged(nameof(Profiles));
         }
-    }
-    public bool ShowDownloadProgressBar
+    }    public bool ShowDownloadProgressBar
     {
         get => showDownloadProgressBar;
         set
@@ -802,7 +948,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
     }
     public MainWindowViewModel()
     {
-        Profiles = new ObservableCollection<string>() { CONSTANTS.EDIT_PROFILES };
+        Profiles = new ObservableCollection<ProfileSelectorItem>() { new ProfileSelectorItem { Name = CONSTANTS.EDIT_PROFILES, IsEditProfiles = true } };
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -810,4 +956,28 @@ public class MainWindowViewModel : INotifyPropertyChanged
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
+}
+
+/// <summary>An entry in the main window profile selector. Shows the icon of the matching public server when present.</summary>
+public class ProfileSelectorItem : INotifyPropertyChanged
+{
+    private Bitmap? icon;
+
+    public string Name { get; set; } = string.Empty;
+    public bool IsEditProfiles { get; set; }
+
+    public Bitmap? Icon
+    {
+        get => icon;
+        set
+        {
+            if (ReferenceEquals(icon, value)) return;
+            icon = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Icon)));
+        }
+    }
+
+    public override string ToString() => Name;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 }

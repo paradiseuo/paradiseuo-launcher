@@ -16,6 +16,7 @@ public partial class ProfileEditorWindow : Window
     ProfileEditorViewModel viewModel;
 
     private Profile? selectedProfile;
+    private string serverWebsiteUrl = string.Empty;
     public ProfileEditorWindow()
     {
         InitializeComponent();
@@ -32,6 +33,18 @@ public partial class ProfileEditorWindow : Window
 
         bool isModernTazUO = LauncherSettings.GetLauncherSaveFile.DownloadChannel == ReleaseChannel.MAIN || LauncherSettings.GetLauncherSaveFile.DownloadChannel == ReleaseChannel.DEV;
         ModernTazUOPluginWarning.IsVisible = isModernTazUO;
+
+        _ = LoadServerPresetsAsync();
+    }
+
+    private async Task LoadServerPresetsAsync()
+    {
+        var presets = await ServerPresetManager.GetPresetsAsync();
+
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            viewModel.ServerPresets = new ObservableCollection<ServerPreset>(presets);
+        });
     }
 
     public void LocateUOFolderClicked(object s, RoutedEventArgs args)
@@ -187,52 +200,40 @@ public partial class ProfileEditorWindow : Window
 
     public void ServerPresetSelectionChanged(object s, SelectionChangedEventArgs args)
     {
-        if (s is not ComboBox comboBox || selectedProfile == null || comboBox.SelectedItem is not string selectedPreset)
+        if (s is not ComboBox comboBox || comboBox.SelectedItem is not ServerPreset preset)
             return;
 
-        switch (selectedPreset)
-        {
-            case "UO Memento":
-                EntryServerIP.Text = "uo-memento.com";
-                EntryServerPort.Text = "2593";
-                EntryEncrypedClient.IsChecked = false;
-                break;
-            case "UO Alive":
-                EntryServerIP.Text = "login.uoalive.com";
-                EntryServerPort.Text = "2593";
-                EntryEncrypedClient.IsChecked = false;
-                break;
-            case "Eventine":
-                EntryServerIP.Text = "shard.uoeventine.net";
-                EntryServerPort.Text = "2593";
-                EntryEncrypedClient.IsChecked = false;
-                break;
-            case "Unchained":
-                EntryServerIP.Text = "login.patchuo.com";
-                EntryServerPort.Text = "2593";
-                EntryEncrypedClient.IsChecked = false;
-                break;
-            case "Faerham Citadel":
-                EntryServerIP.Text = "play.uorealms.com";
-                EntryServerPort.Text = "2593";
-                EntryEncrypedClient.IsChecked = false;
-                break;
-            case "Dawn of Ages: Reborn":
-                EntryServerIP.Text = "dawnofagesreborn.servegame.com";
-                EntryServerPort.Text = "2593";
-                EntryEncrypedClient.IsChecked = false;
-                break;
-            case "OSI":
-                EntryServerIP.Text = "75.2.70.184";
-                EntryServerPort.Text = "7776";
-                EntryEncrypedClient.IsChecked = true;
-                break;
-            case "Insane UO":
-                EntryServerIP.Text = "play.insaneuo.com";
-                EntryServerPort.Text = "2593";
-                EntryEncrypedClient.IsChecked = false;
-                break;
-        }
+        EntryServerIP.Text = preset.IP;
+        EntryServerPort.Text = preset.Port.ToString();
+        EntryEncrypedClient.IsChecked = preset.Encryption;
+
+        SetWebsiteButton(preset.Website);
+    }
+
+    public void ServerWebsiteClicked(object s, RoutedEventArgs args)
+    {
+        if (!string.IsNullOrEmpty(serverWebsiteUrl))
+            WebLinks.OpenURLInBrowser(serverWebsiteUrl);
+    }
+
+    /// <summary>Points the "Visit Server Website" button at the given URL, hiding it when there is none.</summary>
+    private void SetWebsiteButton(string? url)
+    {
+        serverWebsiteUrl = url ?? string.Empty;
+        ServerWebsiteButton.IsVisible = !string.IsNullOrWhiteSpace(serverWebsiteUrl);
+        ToolTip.SetTip(ServerWebsiteButton, serverWebsiteUrl);
+    }
+
+    /// <summary>Finds the public preset matching the selected profile's server so the website button stays current.</summary>
+    private async Task UpdateWebsiteButtonFromProfileAsync()
+    {
+        var profile = selectedProfile;
+        if (profile == null) return;
+
+        var preset = await ServerPresetManager.FindByServerAsync(profile.CUOSettings.IP, profile.CUOSettings.Port);
+        if (selectedProfile != profile) return;
+
+        await Dispatcher.UIThread.InvokeAsync(() => SetWebsiteButton(preset?.Website));
     }
 
     private void PopulateProfileInfo()
@@ -260,6 +261,8 @@ public partial class ProfileEditorWindow : Window
         EntryLastCharName.Text = selectedProfile.LastCharacterName;
         EntryAdditionalArgs.Text = selectedProfile.AdditionalArgs;
 
+        _ = UpdateWebsiteButtonFromProfileAsync();
+
         selectedProfile.Save();
     }
 }
@@ -268,20 +271,10 @@ public class ProfileEditorViewModel : INotifyPropertyChanged
 {
     private ObservableCollection<string> profiles = new ObservableCollection<string>();
     private ObservableCollection<string> plugins = new ObservableCollection<string>();
-    private ObservableCollection<string> serverPresets = new ObservableCollection<string>()
-    {
-        "UO Memento",
-        "Insane UO",
-        "Eventine",
-        "UO Alive",
-        "Unchained",
-        "Faerham Citadel",
-        "Dawn of Ages: Reborn",
-        "OSI"
-    };
+    private ObservableCollection<ServerPreset> serverPresets = new ObservableCollection<ServerPreset>();
     private bool editAreaEnabled;
 
-    public ObservableCollection<string> ServerPresets
+    public ObservableCollection<ServerPreset> ServerPresets
     {
         get => serverPresets;
         set
