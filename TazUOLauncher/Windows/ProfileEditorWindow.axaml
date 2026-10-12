@@ -48,11 +48,22 @@
                         </CheckBox>
                         
                         <Label Grid.Row="2" VerticalAlignment="Center">Server Presets</Label>
-                        <ComboBox x:Name="EntryServerPresets" Grid.Column="1" Grid.Row="2" Grid.ColumnSpan="3" Margin="2,2,2,2" Padding="5" VerticalContentAlignment="Center" VerticalAlignment="Center" ItemsSource="{Binding ServerPresets}" SelectionChanged="ServerPresetSelectionChanged"></ComboBox>
+                        <ComboBox x:Name="EntryServerPresets" Grid.Column="1" Grid.Row="2" Grid.ColumnSpan="3" Margin="2,2,2,2" Padding="5" VerticalContentAlignment="Center" VerticalAlignment="Center" ItemsSource="{Binding ServerPresets}" SelectionChanged="ServerPresetSelectionChanged">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ServerPreset">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Image Width="20" Height="20" VerticalAlignment="Center" Source="{Binding IconBitmap}"/>
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
 
                         <Label Grid.Row="3" VerticalAlignment="Center">Connection</Label>
                         <TextBox x:Name="EntryServerIP" ToolTip.Tip="Server address, for example: 192.168.1.1" Watermark="127.0.0.1" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Margin="2,2,2,2" Padding="5" VerticalContentAlignment="Center"></TextBox>
                         <TextBox x:Name="EntryServerPort" ToolTip.Tip="Server port, usually 2593 or 5003" Watermark="2593" Grid.Row="3" Grid.Column="3" Margin="2,2,2,2" Padding="5" VerticalContentAlignment="Center"></TextBox>
+
+                        <Button x:Name="ServerWebsiteButton" Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Margin="2,2,2,2" HorizontalAlignment="Left" IsVisible="False" Click="ServerWebsiteClicked" ToolTip.Tip="Open the selected server's website">Visit Server Website</Button>
 
                         <Label Grid.Row="5" VerticalAlignment="Center">UO Directory</Label>
                         <TextBox x:Name="EntryUODirectory" ToolTip.Tip="Where your servers client files are at. Usually where client.exe exists." Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Margin="2,2,2,2" Padding="5" VerticalContentAlignment="Center"></TextBox>
