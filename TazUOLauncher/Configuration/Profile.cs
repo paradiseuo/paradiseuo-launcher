@@ -17,6 +17,11 @@ class Profile
     public string LastCharacterName { get; set; } = string.Empty;
     public string AdditionalArgs { get; set; } = string.Empty;
 
+    /// <summary>
+    ///     When true, the client version mismatch warning is skipped and the version entered by the user is used.
+    /// </summary>
+    public bool IgnoreClientVersionMismatch { get; set; }
+
     [JsonIgnore]
     public Settings CUOSettings
     {
