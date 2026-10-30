@@ -3,13 +3,11 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
-using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Xml;
 using Avalonia.Controls;
-using Avalonia.Layout;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 
@@ -95,21 +93,31 @@ internal static class Utility
         string clientPath = Path.Combine(profile.CUOSettings.UltimaOnlineDirectory, "client.exe");
 
         if (!File.Exists(path)) return;
-        
-        if (!force && ClientVersionHelper.TryParseFromFile(clientPath, out var version) && version != profile.CUOSettings.ClientVersion)
+
+        if (!force && !profile.IgnoreClientVersionMismatch && ClientVersionHelper.TryParseFromFile(clientPath, out var version) && version != profile.CUOSettings.ClientVersion)
         {
-            _ = ShowConfirmationDialog(
-                window, 
-                "Client version mismatch", 
-                "The client version in the launcher settings does not match the client version on your system.\n\nDo you want to update the client version in the launcher settings to match the client version on file?",
-                (b) =>
+            _ = ShowChoiceDialog(
+                window,
+                "Client version mismatch",
+                "The client version in the launcher settings does not match the client version on your system.\n\n" +
+                $"Launcher settings: {profile.CUOSettings.ClientVersion}\nClient on file: {version}\n\n" +
+                "Do you want to update the client version in the launcher settings to match the client version on file?",
+                ["Use version on file", "Keep my version", "Always keep my version"],
+                (choice) =>
                 {
-                    if (b)
+                    switch (choice)
                     {
-                        profile.CUOSettings.ClientVersion = version;
-                        profile.Save();
+                        case 0:
+                            profile.CUOSettings.ClientVersion = version;
+                            profile.Save();
+                            break;
+                        case 2:
+                            // Stop asking for this profile and always use the version the user entered.
+                            profile.IgnoreClientVersionMismatch = true;
+                            profile.Save();
+                            break;
                     }
-                    
+
                     LaunchClient(profile, window, true);
                 }
             );
@@ -405,6 +413,82 @@ internal static class Utility
 
         buttonPanel.Children.Add(yesButton);
         buttonPanel.Children.Add(noButton);
+
+        panel.Children.Add(messageText);
+        panel.Children.Add(buttonPanel);
+
+        dialog.Content = panel;
+
+        await dialog.ShowDialog(parent);
+        onResult?.Invoke(result);
+        return result;
+    }
+
+    /// <summary>
+    ///     Shows a dialog with one button per entry in <paramref name="options" />.
+    ///     Returns the index of the clicked option, or -1 if the dialog was closed without a choice.
+    /// </summary>
+    public static async Task<int> ShowChoiceDialog(Window parent, string title, string message, string[] options, Action<int> onResult = null)
+    {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            var recallResult = await Dispatcher.UIThread.InvokeAsync(() => ShowChoiceDialog(parent, title, message, options, null));
+            //ensure call onResult outside UI thread scope
+            onResult?.Invoke(recallResult);
+            return recallResult;
+        }
+
+        var dialog = new Window
+        {
+            Title = title,
+            Width = 600,
+            MinHeight = 200,
+            SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            CanResize = false,
+            ShowInTaskbar = false
+        };
+
+        var panel = new StackPanel
+        {
+            Margin = new Avalonia.Thickness(20),
+            Spacing = 20
+        };
+
+        var messageText = new TextBlock
+        {
+            Text = message,
+            TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center
+        };
+
+        var buttonPanel = new StackPanel
+        {
+            Orientation = Avalonia.Layout.Orientation.Horizontal,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+            Spacing = 10
+        };
+
+        int result = -1;
+
+        for (var i = 0; i < options.Length; i++)
+        {
+            var optionIndex = i;
+
+            var button = new Button
+            {
+                Content = options[i],
+                MinWidth = 80,
+                Padding = new Avalonia.Thickness(10, 5)
+            };
+            button.Click += (s, e) =>
+            {
+                result = optionIndex;
+                dialog.Close();
+            };
+
+            buttonPanel.Children.Add(button);
+        }
 
         panel.Children.Add(messageText);
         panel.Children.Add(buttonPanel);

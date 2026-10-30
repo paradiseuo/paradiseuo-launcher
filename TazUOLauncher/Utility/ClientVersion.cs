@@ -55,7 +55,14 @@ public static class ClientVersionHelper
 {
     public static bool TryParseFromFile(string clientpath, out string version)
     {
-        if (File.Exists(clientpath))
+        version = null;
+
+        if (!File.Exists(clientpath))
+        {
+            return false;
+        }
+
+        try
         {
             using (FileStream fs = new FileStream(clientpath, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
@@ -92,8 +99,12 @@ public static class ClientVersionHelper
                 }
             } 
         }
+        catch (Exception)
+        {
+            version = null;
 
-        version = null;
+            return false;
+        }
 
         return false;
     }
