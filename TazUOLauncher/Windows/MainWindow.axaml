@@ -4,7 +4,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="using:TazUOLauncher"
     xmlns:avaloniaEdit="https://github.com/avaloniaui/avaloniaedit"
-    mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="650" Width="900" Height="650" CanResize="False" x:DataType="vm:MainWindowViewModel" x:Class="TazUOLauncher.MainWindow" Icon="resm:TazUOLauncher.Resources.icon.ico?assembly=TazUOLauncher" Title="TazUOLauncher">
+    mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="650" Width="900" Height="650" CanResize="False" x:DataType="vm:MainWindowViewModel" x:Class="TazUOLauncher.MainWindow" Title="ParadiseUO Launcher">
     
     <Window.Resources>
         <x:String x:Key="NewsStyle">
@@ -57,7 +57,7 @@
     </Window.Resources>
     
     <Canvas x:Name="MainCanvas" Width="{Binding $parent.Bounds.Width}" Height="{Binding $parent.Bounds.Height}" Background="Black">
-        <Image x:Name="BackgroundImage" Source="resm:TazUOLauncher.Resources.newbackground.png?assembly=TazUOLauncher" Stretch="Fill" Width="{Binding $parent.Bounds.Width}" Height="{Binding $parent.Bounds.Height}" Opacity="1">
+        <Image x:Name="BackgroundImage" Stretch="Fill" Width="{Binding $parent.Bounds.Width}" Height="{Binding $parent.Bounds.Height}" Opacity="1">
             <!-- <Image.OpacityMask> -->
             <!--     <RadialGradientBrush Center="50%, 65%" GradientOrigin="50%, 65%" RadiusX="40%" RadiusY="40%"> -->
             <!--         <GradientStop Color="Transparent" Offset="0.3" /> -->
@@ -72,36 +72,8 @@
                     <Image Source="resm:TazUOLauncher.Resources.bars.png?assembly=TazUOLauncher" Width="20" Height="20" Stretch="Fill" Opacity="0.55" />
                 </MenuItem.Header>
                 <MenuItem Header="Tools">
-                    <MenuItem Header="Install latest main build" Click="DownloadMainBuildClick"/>
-                    <MenuItem Header="Install latest dev build" Click="DownloadDevBuildClick"/>
-                    <MenuItem Header="Install latest legacy build" Click="DownloadLegacyBuildClick"/>
-                    <MenuItem Header="Install PR build (test)" ItemsSource="{Binding PRBuilds}">
-                        <MenuItem.Styles>
-                            <Style Selector="MenuItem" x:DataType="vm:PRBuildMenuItem">
-                                <Setter Property="Header" Value="{Binding Header}"/>
-                                <Setter Property="Command" Value="{Binding Command}"/>
-                            </Style>
-                        </MenuItem.Styles>
-                    </MenuItem>
+                    <MenuItem Header="Reinstall latest build" Click="DownloadMainBuildClick"/>
                     <MenuItem Header="Import ClassicUO Launcher profiles" Click="ImportCUOLauncherClick"/>
-                </MenuItem>
-                <Separator/>
-                <MenuItem Header="Update channel">
-                    <MenuItem Header="Main Channel" GroupName="ChannelGroup" IsChecked="{Binding MainChannelSelected}" Click="SetStableChannelClicked">
-                        <MenuItem.Icon>
-                        <Image Opacity="0.4" Source="resm:TazUOLauncher.Resources.square-check-solid.png?assembly=TazUOLauncher" IsVisible="{Binding MainChannelSelected}" />
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <MenuItem Header="Development Channel" GroupName="ChannelGroup" IsChecked="{Binding DevChannelSelected}" Click="SetDevChannelClicked">
-                        <MenuItem.Icon>
-                        <Image Opacity="0.4" Source="resm:TazUOLauncher.Resources.square-check-solid.png?assembly=TazUOLauncher" IsVisible="{Binding DevChannelSelected}" />
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <MenuItem Header="Legacy Channel" GroupName="ChannelGroup" IsChecked="{Binding LegacyChannelSelected}" Click="SetLegacyChannelClicked">
-                        <MenuItem.Icon>
-                            <Image Opacity="0.4" Source="resm:TazUOLauncher.Resources.square-check-solid.png?assembly=TazUOLauncher" IsVisible="{Binding LegacyChannelSelected}" />
-                        </MenuItem.Icon>
-                    </MenuItem>
                 </MenuItem>
                 <Separator/>
                 <MenuItem Header="Options">
@@ -111,10 +83,6 @@
                         </MenuItem.Icon>
                     </MenuItem>
                 </MenuItem>
-                <Separator/>
-                <MenuItem Header="TazUO.org" Click="OpenWebsiteClicked"/>
-                <Separator/>
-                <MenuItem Header="GitHub" Click="OpenGithubClicked"/>
                 <Separator/>
                 <MenuItem Header="Edit Profiles" Click="EditProfilesClicked"/>
             </MenuItem>
@@ -142,16 +110,6 @@
         
         <Border CornerRadius="5" Background="#212121" Opacity="0.85" Canvas.Top="40" Canvas.Left="15" Padding="5">
             <StackPanel Name="LoginPanel" Spacing="3">
-                <!-- TazUO square logo -->
-                <Rectangle RadiusX="5" RadiusY="5" Width="200" Height="200" HorizontalAlignment="Center" Opacity="0.75">
-                    <!-- <Rectangle.Effect> -->
-                    <!--     <DropShadowDirectionEffect ></DropShadowDirectionEffect> -->
-                    <!-- </Rectangle.Effect> -->
-                    <Rectangle.Fill>
-                        <ImageBrush Source="resm:TazUOLauncher.Resources.centerlogo.png?assembly=TazUOLauncher"/>
-                    </Rectangle.Fill>
-                </Rectangle>
-
                 <!-- Profile selector -->
                 <ComboBox x:Name="ProfileSelector" PlaceholderText="Select a profile" Name="ProfileSelector" HorizontalAlignment="Center" MaxWidth="200" Width="200" ItemsSource="{Binding Profiles}" SelectionChanged="ProfileSelectionChanged">
                     <ComboBox.ItemTemplate>

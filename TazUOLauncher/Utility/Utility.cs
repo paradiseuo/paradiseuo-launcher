@@ -153,7 +153,7 @@ internal static class Utility
             if (ex.Message.Contains("Permission denied"))
             {
                 ((MainWindowViewModel)MainWindow.Instance.DataContext).DangerNoticeString =
-                    "Permission denied when trying to launch TazUO";
+                    "Permission denied when trying to launch the client";
             }
         }
         catch (Exception ex)
