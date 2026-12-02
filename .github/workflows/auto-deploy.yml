@@ -111,19 +111,17 @@ jobs:
 
           mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
           cp -R "$PUBLISH_DIR/." "$APP_BUNDLE/Contents/MacOS/"
-          cp TazUOLauncher/Resources/centerlogo.icns "$APP_BUNDLE/Contents/Resources/TazUOLauncher.icns"
           cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
           <dict>
               <key>CFBundleDevelopmentRegion</key><string>en</string>
-              <key>CFBundleDisplayName</key><string>TazUO Launcher</string>
+              <key>CFBundleDisplayName</key><string>ParadiseUO Launcher</string>
               <key>CFBundleExecutable</key><string>TazUOLauncher</string>
-              <key>CFBundleIconFile</key><string>TazUOLauncher</string>
-              <key>CFBundleIdentifier</key><string>org.tazuo.launcher</string>
+              <key>CFBundleIdentifier</key><string>org.paradiseuo.launcher</string>
               <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-              <key>CFBundleName</key><string>TazUO Launcher</string>
+              <key>CFBundleName</key><string>ParadiseUO Launcher</string>
               <key>CFBundlePackageType</key><string>APPL</string>
               <key>CFBundleShortVersionString</key><string>${VERSION}</string>
               <key>CFBundleVersion</key><string>${VERSION}</string>
