@@ -5,7 +5,7 @@ using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-Console.Title = "TazUO Updater";
+Console.Title = "ParadiseUO Updater";
 Console.WriteLine("Running TazUO Updater...");
 
 if (args.Length < 4)
@@ -94,9 +94,9 @@ void UpdateMacAppBundle(string archivePath, string parentDirectory, string appBu
         ZipFile.ExtractToDirectory(archivePath, stagingDirectory);
 
         // Keep the user's existing .app name even if they renamed it in Finder.
-        string stagedBundle = Path.Combine(stagingDirectory, "TazUOLauncher.app");
-        string executable = Path.Combine(stagedBundle, "Contents", "MacOS", "TazUOLauncher");
-        string updater = Path.Combine(stagedBundle, "Contents", "MacOS", "update", "TazUOUpdater");
+        string stagedBundle = Path.Combine(stagingDirectory, "ParadiseUOLauncher.app");
+        string executable = Path.Combine(stagedBundle, "Contents", "MacOS", "ParadiseUOLauncher");
+        string updater = Path.Combine(stagedBundle, "Contents", "MacOS", "update", "ParadiseUOUpdater");
         if (!File.Exists(Path.Combine(stagedBundle, "Contents", "Info.plist"))
             || !File.Exists(executable)
             || !File.Exists(updater))

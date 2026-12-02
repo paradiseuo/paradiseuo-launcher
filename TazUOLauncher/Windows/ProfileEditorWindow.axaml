@@ -9,6 +9,7 @@
     Width="800" Height="450" CanResize="False"
     x:DataType="vm:ProfileEditorViewModel"
     x:Class="TazUOLauncher.ProfileEditorWindow"
+    Icon="resm:TazUOLauncher.Resources.icon.ico?assembly=ParadiseUOLauncher"
     Title="Profile Editor">
     <Canvas Width="{Binding $parent.Bounds.Width}" Height="{Binding $parent.Bounds.Height}" Background="Black">
         <Grid RowDefinitions="Auto, *" Width="250" Height="{Binding $parent.Bounds.Height}" Canvas.Left="10">
