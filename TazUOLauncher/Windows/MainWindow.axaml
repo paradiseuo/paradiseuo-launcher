@@ -4,7 +4,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="using:TazUOLauncher"
     xmlns:avaloniaEdit="https://github.com/avaloniaui/avaloniaedit"
-    mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="650" Width="900" Height="650" CanResize="False" x:DataType="vm:MainWindowViewModel" x:Class="TazUOLauncher.MainWindow" Title="ParadiseUO Launcher">
+    mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="650" Width="900" Height="650" CanResize="False" x:DataType="vm:MainWindowViewModel" x:Class="TazUOLauncher.MainWindow" Icon="resm:TazUOLauncher.Resources.icon.ico?assembly=ParadiseUOLauncher" Title="ParadiseUO Launcher">
     
     <Window.Resources>
         <x:String x:Key="NewsStyle">
@@ -69,7 +69,7 @@
         <Menu Name="Menu">
             <MenuItem Classes="Small">
                 <MenuItem.Header>
-                    <Image Source="resm:TazUOLauncher.Resources.bars.png?assembly=TazUOLauncher" Width="20" Height="20" Stretch="Fill" Opacity="0.55" />
+                    <Image Source="resm:TazUOLauncher.Resources.bars.png?assembly=ParadiseUOLauncher" Width="20" Height="20" Stretch="Fill" Opacity="0.55" />
                 </MenuItem.Header>
                 <MenuItem Header="Tools">
                     <MenuItem Header="Reinstall latest build" Click="DownloadMainBuildClick"/>
@@ -79,7 +79,7 @@
                 <MenuItem Header="Options">
                     <MenuItem Header="Auto install updates" GroupName="OptionsGroup" IsChecked="{Binding AutoApplyUpdates}" Click="AutoInstallUpdatesClicked">
                         <MenuItem.Icon>
-                            <Image Opacity="0.4" Source="resm:TazUOLauncher.Resources.square-check-solid.png?assembly=TazUOLauncher" IsVisible="{Binding AutoApplyUpdates}" />
+                            <Image Opacity="0.4" Source="resm:TazUOLauncher.Resources.square-check-solid.png?assembly=ParadiseUOLauncher" IsVisible="{Binding AutoApplyUpdates}" />
                         </MenuItem.Icon>
                     </MenuItem>
                 </MenuItem>

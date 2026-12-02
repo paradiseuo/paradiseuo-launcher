@@ -20,8 +20,8 @@ concurrency:
 env:
   OUTPUT_PATH: "../../bin/dist"
   PROJ: "TazUOLauncher/TazUOLauncher.csproj"
-  ZIP_NAME: "TazUO-Launcher"
-  TAG_NAME: "TazUO-Launcher"
+  ZIP_NAME: "ParadiseUO-Launcher"
+  TAG_NAME: "ParadiseUO-Launcher"
 
   DOTNET_NOLOGO: false
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
@@ -109,11 +109,12 @@ jobs:
         run: |
           set -euo pipefail
           PUBLISH_DIR="${{ env.OUTPUT_PATH }}/${{ env.RID }}"
-          APP_BUNDLE="${{ env.OUTPUT_PATH }}/${{ env.RID }}-bundle/TazUOLauncher.app"
+          APP_BUNDLE="${{ env.OUTPUT_PATH }}/${{ env.RID }}-bundle/ParadiseUOLauncher.app"
           APP_ZIP="$PUBLISH_DIR/${{ env.ZIP_NAME }}.${{ env.RID }}.app.zip"
 
           mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
           cp -R "$PUBLISH_DIR/." "$APP_BUNDLE/Contents/MacOS/"
+          cp TazUOLauncher/Resources/icon.icns "$APP_BUNDLE/Contents/Resources/ParadiseUOLauncher.icns"
           cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -121,7 +122,8 @@ jobs:
           <dict>
               <key>CFBundleDevelopmentRegion</key><string>en</string>
               <key>CFBundleDisplayName</key><string>ParadiseUO Launcher</string>
-              <key>CFBundleExecutable</key><string>TazUOLauncher</string>
+              <key>CFBundleExecutable</key><string>ParadiseUOLauncher</string>
+              <key>CFBundleIconFile</key><string>ParadiseUOLauncher</string>
               <key>CFBundleIdentifier</key><string>org.paradiseuo.launcher</string>
               <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
               <key>CFBundleName</key><string>ParadiseUO Launcher</string>
@@ -134,20 +136,20 @@ jobs:
           </plist>
           PLIST
 
-          chmod +x "$APP_BUNDLE/Contents/MacOS/TazUOLauncher"
-          chmod +x "$APP_BUNDLE/Contents/MacOS/update/TazUOUpdater"
+          chmod +x "$APP_BUNDLE/Contents/MacOS/ParadiseUOLauncher"
+          chmod +x "$APP_BUNDLE/Contents/MacOS/update/ParadiseUOUpdater"
           plutil -lint "$APP_BUNDLE/Contents/Info.plist"
-          test -x "$APP_BUNDLE/Contents/MacOS/TazUOLauncher"
-          test -x "$APP_BUNDLE/Contents/MacOS/update/TazUOUpdater"
+          test -x "$APP_BUNDLE/Contents/MacOS/ParadiseUOLauncher"
+          test -x "$APP_BUNDLE/Contents/MacOS/update/ParadiseUOUpdater"
           ditto -c -k --sequesterRsrc --keepParent "$APP_BUNDLE" "$APP_ZIP"
           python3 - "$APP_ZIP" <<'PY'
           import sys
           import zipfile
 
           required = {
-              "TazUOLauncher.app/Contents/Info.plist",
-              "TazUOLauncher.app/Contents/MacOS/TazUOLauncher",
-              "TazUOLauncher.app/Contents/MacOS/update/TazUOUpdater",
+              "ParadiseUOLauncher.app/Contents/Info.plist",
+              "ParadiseUOLauncher.app/Contents/MacOS/ParadiseUOLauncher",
+              "ParadiseUOLauncher.app/Contents/MacOS/update/ParadiseUOUpdater",
           }
           with zipfile.ZipFile(sys.argv[1]) as bundle:
               missing = required - set(bundle.namelist())
