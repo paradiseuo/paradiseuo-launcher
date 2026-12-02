@@ -86,7 +86,7 @@ internal sealed class Settings
 
     [JsonPropertyName("reconnect_time")] public int ReconnectTime { get; set; } = 1;
 
-    [JsonPropertyName("login_music")] public bool LoginMusic { get; set; } = true;
+    [JsonPropertyName("login_music")] public bool LoginMusic { get; set; } = false;
 
     [JsonPropertyName("login_music_volume")] public int LoginMusicVolume { get; set; } = 70;
 
