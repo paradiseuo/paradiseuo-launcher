@@ -37,11 +37,11 @@ public partial class MainWindow : Window
 
         DataContext = viewModel = new MainWindowViewModel();
 
-        viewModel.MainChannelSelected = LauncherSettings.GetLauncherSaveFile.DownloadChannel == ReleaseChannel.MAIN;
-        viewModel.DevChannelSelected = LauncherSettings.GetLauncherSaveFile.DownloadChannel == ReleaseChannel.DEV;
-        viewModel.LegacyChannelSelected = LauncherSettings.GetLauncherSaveFile.DownloadChannel == ReleaseChannel.NET472;
-
-        InitPRBuildsMenu();
+        // Only the main channel is offered, so older settings pointing elsewhere are reset.
+        LauncherSettings.GetLauncherSaveFile.DownloadChannel = ReleaseChannel.MAIN;
+        viewModel.MainChannelSelected = true;
+        viewModel.DevChannelSelected = false;
+        viewModel.LegacyChannelSelected = false;
 
         // Warm the server preset cache so presets are ready as soon as the profile editor opens.
         _ = ServerPresetManager.GetPresetsAsync();
