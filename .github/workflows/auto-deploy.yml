@@ -28,6 +28,9 @@ env:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
   NUGET_XMLDOC_MODE: skip
 
+permissions:
+  contents: write
+
 jobs:
   build:
     # if: ${{ github.event.workflow_run.conclusion == 'success' }}
