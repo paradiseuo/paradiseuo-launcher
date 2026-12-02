@@ -23,7 +23,7 @@ if (!int.TryParse(args[0], out int pid))
 string zipPath = Path.GetFullPath(args[1]);
 string updateDirectory = Path.GetFullPath(args[2]);
 string launcherPath = Path.GetFullPath(args[3]);
-string fallbackUrl = args.Length > 4 ? args[4] : "https://github.com/PlayTazUO/TUO-Launcher/releases/latest";
+string fallbackUrl = args.Length > 4 ? args[4] : "https://github.com/paradiseuo/paradiseuo-launcher/releases/latest";
 bool isMacAppBundle = RuntimeInformation.IsOSPlatform(OSPlatform.OSX)
     && Directory.Exists(launcherPath)
     && Path.GetExtension(launcherPath).Equals(".app", StringComparison.OrdinalIgnoreCase);
