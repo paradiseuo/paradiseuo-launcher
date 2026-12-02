@@ -9,15 +9,8 @@
     Width="800" Height="450" CanResize="False"
     x:DataType="vm:ProfileEditorViewModel"
     x:Class="TazUOLauncher.ProfileEditorWindow"
-    Icon="resm:TazUOLauncher.Resources.icon.ico?assembly=TazUOLauncher"
     Title="Profile Editor">
     <Canvas Width="{Binding $parent.Bounds.Width}" Height="{Binding $parent.Bounds.Height}" Background="Black">
-        <Image Source="resm:TazUOLauncher.Resources.background.png?assembly=TazUOLauncher" 
-            Stretch="Fill" 
-            Width="{Binding $parent.Bounds.Width}" 
-            Height="{Binding $parent.Bounds.Height}"
-            Opacity="0.2"/>
-
         <Grid RowDefinitions="Auto, *" Width="250" Height="{Binding $parent.Bounds.Height}" Canvas.Left="10">
             <Grid Grid.Row="0" Margin="0, 10, 0, 0" ColumnDefinitions="*, *, *">
                 <Button Grid.Column="0" Click="NewProfileClicked">New</Button>
@@ -81,7 +74,7 @@
                 <TabItem Header="Plugins">
                     <Grid RowDefinitions="Auto, Auto, *" ColumnDefinitions="*, *" Margin="0, 5, 0, 5">
 						<TextBlock x:Name="ModernTazUOPluginWarning" IsVisible="False" Grid.Row="0"  Grid.ColumnSpan="2" Margin="5, 0, 5, 5" Foreground="Red" FontWeight="Bold" TextWrapping="Wrap" 
-								   Text="Modern TazUO only supports .NET 10 compatible plugins. Use Legacy TazUO if you are wanting to use legacy plugins such as Razor. You can change your TazUO version by selecting the Update Channel in the TazUO Launcher menu" />
+								   Text="ParadiseUO only supports .NET 10 compatible plugins, so legacy plugins such as Razor will not load." />
 						
                         <Button Click="AddPluginClicked" Margin="5, 5, 5, 5" Grid.Row="1" Grid.Column="0">Add</Button>
                         <Button Click="PluginRemoveClicked" Margin="5, 5, 5, 5" Grid.Row="1" Grid.Column="1">Remove</Button>

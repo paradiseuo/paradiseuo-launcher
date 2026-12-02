@@ -581,14 +581,6 @@ public partial class MainWindow : Window
     {
         OpenEditProfiles();
     }
-    public void OpenWebsiteClicked(object sender, RoutedEventArgs args)
-    {
-        WebLinks.OpenURLInBrowser(CONSTANTS.WEBSITE_URL);
-    }
-    public void OpenGithubClicked(object sender, RoutedEventArgs args)
-    {
-        WebLinks.OpenURLInBrowser(CONSTANTS.GITHUB_URL);
-    }
     public void DownloadMainBuildClick(object sender, RoutedEventArgs args)
     {
         if (clientStatus == ClientStatus.DOWNLOAD_IN_PROGRESS) return;
