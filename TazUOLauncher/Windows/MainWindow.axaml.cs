@@ -468,7 +468,7 @@ public partial class MainWindow : Window
     public async void GoToLauncherDownload(object sender, RoutedEventArgs args)
     {
         const string updateFolder = "update";
-        string updaterExe = "TazUOUpdater" + (PlatformHelper.IsWindows ? ".exe" : string.Empty);
+        string updaterExe = "ParadiseUOUpdater" + (PlatformHelper.IsWindows ? ".exe" : string.Empty);
         string updaterPath = Path.Combine(PathHelper.LauncherPath, updateFolder, updaterExe);
 
         // Fallback: updater not present (e.g. old install)
@@ -483,7 +483,7 @@ public partial class MainWindow : Window
 
         if (PathHelper.IsMacAppBundle && !PathHelper.CanUpdateAppBundle())
         {
-            viewModel.DangerNoticeString = "TazUO Launcher is installed in a protected location. Download the update and replace the app manually.";
+            viewModel.DangerNoticeString = "ParadiseUO Launcher is installed in a protected location. Download the update and replace the app manually.";
             WebLinks.OpenURLInBrowser(CONSTANTS.LAUNCHER_LATEST_URL);
             return;
         }
@@ -568,7 +568,7 @@ public partial class MainWindow : Window
         try
         {
             foreach (var variable in Directory.EnumerateFiles(PathHelper.LauncherPath))
-                if (Path.GetFileName(variable).StartsWith("TazUOUpdater"))
+                if (Path.GetFileName(variable).StartsWith("ParadiseUOUpdater"))
                     File.Delete(variable);
         }
         catch (Exception e)

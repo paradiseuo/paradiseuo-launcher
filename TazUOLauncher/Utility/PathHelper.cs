@@ -23,7 +23,7 @@ public static class PathHelper
     public static string ProfilesPath { get; set; } = Path.Combine(DataPath, "Profiles");
     public static string SettingsPath { get; set; } = Path.Combine(ProfilesPath, "Settings");
 
-    /// <summary>Writable TazUO client directory; app bundles store it in Application Support.</summary>
+    /// <summary>Writable client directory; app bundles store it in Application Support.</summary>
     public static string ClientPath { get; set; } = Path.Combine(DataPath, CONSTANTS.CLIENT_DIRECTORY_NAME);
 
     /// <summary>Creates the data directory and migrates recognized portable data for app bundles.</summary>
@@ -67,7 +67,7 @@ public static class PathHelper
             return LauncherPath;
 
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        return Path.Combine(home, "Library", "Application Support", "TazUO Launcher");
+        return Path.Combine(home, "Library", "Application Support", "ParadiseUO Launcher");
     }
 
     /// <summary>Finds the nearest enclosing <c>.app</c> directory.</summary>
