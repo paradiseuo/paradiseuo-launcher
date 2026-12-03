@@ -12,12 +12,25 @@ internal class LauncherSettings
 
     internal class LauncherSaveFile
     {
+        /// <summary>Raised whenever a release must change the saved settings of existing installs.</summary>
+        private const int CURRENT_SETTINGS_REVISION = 1;
+
         public string LastSelectedProfileName { get; set; } = string.Empty;
         public ReleaseChannel DownloadChannel { get; set; } = ReleaseChannel.MAIN;
-        public bool AutoDownloadUpdates { get; set; } = false;
+        public bool AutoDownloadUpdates { get; set; } = true;
 
-        /// <summary>Loads launcher settings from the configured data directory.</summary>
+        /// <summary>The settings revision this file was last migrated to; older files are upgraded on load.</summary>
+        public int SettingsRevision { get; set; }
+
+        /// <summary>Loads launcher settings from the configured data directory, upgrading older files.</summary>
         public static LauncherSaveFile Get()
+        {
+            LauncherSaveFile settings = Load();
+            settings.Migrate();
+            return settings;
+        }
+
+        private static LauncherSaveFile Load()
         {
             try
             {
@@ -54,6 +67,19 @@ internal class LauncherSettings
                 }
             });
         }
+        /// <summary>
+        /// Applies each revision's one-time change, so a player's later choice is never overridden again.
+        /// The upgraded file is written by the next <see cref="Save"/>.
+        /// </summary>
+        private void Migrate()
+        {
+            // Revision 1: client updates install automatically, including on installs that saved it off.
+            if (SettingsRevision < 1)
+                AutoDownloadUpdates = true;
+
+            SettingsRevision = CURRENT_SETTINGS_REVISION;
+        }
+
         public LauncherSaveFile() { }
     }
 }
