@@ -298,7 +298,7 @@ public partial class MainWindow : Window
         _ = Utility.ShowConfirmationDialog(this, 
             "Are you sure?", 
             "Changing channels will remove the current installation to ensure we have the correct files.\n" +
-            "This is safe, your settings and profile data are saved, but if you store other files in the same TazUO folder, they will be removed.",
+            "This is safe, your settings and profile data are saved, but if you store other files in the same ParadiseUO folder, they will be removed.",
             b =>
             {
                 if (!b) return;
@@ -321,7 +321,7 @@ public partial class MainWindow : Window
         _ = Utility.ShowConfirmationDialog(this, 
             "Are you sure?", 
             "Changing channels will remove the current installation to ensure we have the correct files.\n" +
-            "This is safe, your settings and profile data are saved, but if you store other files in the same TazUO folder, they will be removed.",
+            "This is safe, your settings and profile data are saved, but if you store other files in the same ParadiseUO folder, they will be removed.",
             b =>
             {
                 if (!b) return;
@@ -343,7 +343,7 @@ public partial class MainWindow : Window
         _ = Utility.ShowConfirmationDialog(this, 
             "Are you sure?", 
             "Changing channels will remove the current installation to ensure we have the correct files.\n" +
-            "This is safe, your settings and profile data are saved, but if you store other files in the same TazUO folder, they will be removed.",
+            "This is safe, your settings and profile data are saved, but if you store other files in the same ParadiseUO folder, they will be removed.",
             b =>
             {
                 Dispatcher.UIThread.Invoke(() =>
@@ -651,7 +651,7 @@ public partial class MainWindow : Window
 
         bool proceed = await Utility.ShowConfirmationDialog(this,
             "Install PR test build?",
-            $"This will replace your current TazUO installation with the build from:\n\n{build.DisplayName}\n\n" +
+            $"This will replace your current ParadiseUO installation with the build from:\n\n{build.DisplayName}\n\n" +
             "PR builds are unmerged and experimental, so they may be unstable. Your settings and profile data are kept.\n\n" +
             "Do you want to continue?");
 
