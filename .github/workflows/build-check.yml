@@ -1,0 +1,23 @@
+name: Build-Check
+
+# Builds every pushed branch other than main, so a pull request shows whether it compiles before it is merged.
+# Merges to main are built and released by Launcher-Deploy.
+on:
+  push:
+    branches-ignore:
+      - main
+
+jobs:
+  build:
+    if: ${{ !github.event.deleted }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: dotnet build TazUOLauncher/TazUOLauncher.csproj -c Release
