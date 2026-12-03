@@ -1,0 +1,40 @@
+name: Open-PR
+
+# Opens a pull request into main for any newly pushed branch that does not have one yet.
+# The title comes from the branch's first commit and the description from all of its commit messages.
+on:
+  push:
+    branches-ignore:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  open-pr:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open a pull request if the branch has none
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          open=$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq 'length')
+          if [ "$open" != "0" ]; then
+            echo "A pull request is already open for $BRANCH."
+            exit 0
+          fi
+
+          gh api "repos/$REPO/compare/main...$BRANCH" --jq '.commits[].commit.message + "\n"' > body.md
+          if [ -z "$(tr -d '[:space:]' < body.md)" ]; then
+            echo "$BRANCH has no commits that are not on main."
+            exit 0
+          fi
+
+          # The first commit's subject line becomes the title, so the description starts after it.
+          title=$(head -n 1 body.md)
+          tail -n +2 body.md | sed '/./,$!d' > description.md
+          gh pr create --repo "$REPO" --base main --head "$BRANCH" --title "$title" --body-file description.md
