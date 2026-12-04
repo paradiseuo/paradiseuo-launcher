@@ -17,6 +17,9 @@ internal static partial class PatchNotes
     private const int MAX_LENGTH = 15000;
 
     private const string SECTION_START = "\n## ";
+
+    /// <summary>Names the launcher to the wiki and its proxy, which may refuse requests with no user agent.</summary>
+    private static readonly string USER_AGENT = $"ParadiseUOLauncher/{LauncherVersion.GetLauncherVersion().ToHumanReable(false)}";
     private const string FRONT_MATTER_FENCE = "---";
 
     /// <summary>
@@ -29,6 +32,7 @@ internal static partial class PatchNotes
         try
         {
             using var client = new HttpClient();
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(USER_AGENT);
             string page = await client.GetStringAsync(CONSTANTS.PATCH_NOTES_SOURCE_URL);
 
             string? source = ExtractSource(page);
@@ -44,17 +48,18 @@ internal static partial class PatchNotes
         }
     }
 
-    /// <summary>Pulls the markdown out of the source view, where Wiki.js prints it HTML-escaped inside one slot.</summary>
+    /// <summary>
+    /// Pulls the markdown out of the source view, where Wiki.js prints it HTML-escaped in the
+    /// <c>&lt;code v-pre&gt;</c> element inside <c>&lt;page-source&gt;</c>.
+    /// </summary>
     private static string? ExtractSource(string page)
     {
-        Match slot = ContentsSlot().Match(page);
-        if (!slot.Success)
-            slot = PreBlock().Match(page);
-        if (!slot.Success)
+        Match source = SourceCode().Match(page);
+        if (!source.Success)
             return null;
 
         // Tags go first, then entities, so markup written in the notes themselves survives.
-        string text = HtmlTag().Replace(slot.Groups["body"].Value, string.Empty);
+        string text = HtmlTag().Replace(source.Groups["body"].Value, string.Empty);
         return WebUtility.HtmlDecode(text).Replace("\r\n", "\n").Trim();
     }
 
@@ -98,11 +103,8 @@ internal static partial class PatchNotes
         return $"Unable to load the patch notes. Read them on the [wiki]({CONSTANTS.PATCH_NOTES_URL}).";
     }
 
-    [GeneratedRegex("slot=\"contents\"[^>]*>(?<body>.*?)</template>", RegexOptions.Singleline)]
-    private static partial Regex ContentsSlot();
-
-    [GeneratedRegex("<pre[^>]*>(?<body>.*?)</pre>", RegexOptions.Singleline)]
-    private static partial Regex PreBlock();
+    [GeneratedRegex("<page-source[^>]*>\\s*<code[^>]*>(?<body>.*?)</code>", RegexOptions.Singleline)]
+    private static partial Regex SourceCode();
 
     [GeneratedRegex("<[^>]+>")]
     private static partial Regex HtmlTag();
