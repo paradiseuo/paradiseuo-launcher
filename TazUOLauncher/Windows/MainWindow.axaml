@@ -24,6 +24,7 @@
             }
             ol, ul { 
                 color: #FFFFFF;
+                list-style-type: disc;
                 margin-left: 20px;
                 margin-bottom: 0px;
                 margin-top: 0px;
