@@ -122,9 +122,7 @@
                     </ComboBox.ItemTemplate>
                 </ComboBox>
 
-                <Button Name="PlayButton" x:Name="PlayButton" IsEnabled="{Binding PlayButtonEnabled}" Width="200" Click="PlayButtonClicked" HorizontalAlignment="Center" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
-                        Play
-                </Button>
+                <Button Name="PlayButton" x:Name="PlayButton" IsEnabled="{Binding PlayButtonActive}" Content="{Binding PlayButtonText}" Width="200" Click="PlayButtonClicked" HorizontalAlignment="Center" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
 
                 <!-- Download button -->
                     <Button x:Name="DownloadUpdateButton" IsVisible="{Binding ShowDownloadAvailableButton}" HorizontalAlignment="Center" MinHeight="60" MinWidth="100" Click="DownloadButtonClicked" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
