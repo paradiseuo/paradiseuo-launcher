@@ -30,8 +30,14 @@
                 margin-top: 0px;
                 font-family: 'Verdana', 'Arial', monospace; 
             }
+            /* The renderer's built-in stylesheet gives nested lists circle and square markers, drawn as "o"; these
+               selectors match its specificity so every level keeps the plain dot. */
+            ul ul, ol ul, ul ul ul, ol ol ul, ol ul ul, ul ol ul {
+                list-style-type: disc;
+            }
             li { 
                 color: #FFFFFF; 
+                list-style-type: disc;
                 margin-bottom: 1px;
                 font-family: 'Verdana', 'Arial', monospace; 
             }
