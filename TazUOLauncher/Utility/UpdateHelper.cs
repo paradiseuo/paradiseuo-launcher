@@ -92,39 +92,6 @@ internal static class UpdateHelper
         }
     }
 
-    public static async Task<string> GetNews(ReleaseChannel channel)
-    {
-        string chan = "dev";
-        switch (channel)
-        {
-            case ReleaseChannel.MAIN:
-                chan = "main";
-                break;
-            case ReleaseChannel.NET472:
-                chan = "legacy";
-                break;
-        }
-        string url = string.Format(CONSTANTS.CHANGE_LOG_URL, chan);
-        
-        Console.WriteLine($"Grabbing changelog from {channel} channel...");
-
-        try
-        {
-            using var client = new HttpClient();
-            string rawResponse = await client.GetStringAsync(url);
-            
-            if (rawResponse.Length > 15000)
-                rawResponse = rawResponse.Substring(0, 15000) + $"<br><br>... \n For more see {url}";
-            
-            return rawResponse;
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine(e);
-            return "Unable to retrieve news..";
-        }
-    }
-
     /// <summary>Downloads the launcher ZIP for the current platform to a temp file. Returns the temp file path, or null on failure.</summary>
     public static async Task<string?> DownloadLauncherZip(DownloadProgress downloadProgress)
     {

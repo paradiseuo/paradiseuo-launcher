@@ -11,7 +11,9 @@ internal static class CONSTANTS {
     public const string LAUNCHER_RELEASE_URL = "https://api.github.com/repos/paradiseuo/paradiseuo-launcher/releases/latest";
     public const string LAUNCHER_LATEST_URL = "https://github.com/paradiseuo/paradiseuo-launcher/releases/latest";
     public const string NET472_CHANNEL_RELEASE_URL = "https://api.github.com/repos/paradiseuo/paradiseuo-client/releases/latest";
-    public const string CHANGE_LOG_URL = "https://raw.githubusercontent.com/paradiseuo/paradiseuo-client/refs/heads/{0}/CHANGELOG.md";
+    public const string WIKI_URL = "https://paradiseuo.com";
+    public const string PATCH_NOTES_URL = WIKI_URL + "/patch_notes";
+    public const string PATCH_NOTES_SOURCE_URL = WIKI_URL + "/s/en/patch_notes";
     // Selectable server presets. A missing file just leaves the preset list empty.
     public const string SERVER_PRESETS_URL = "https://raw.githubusercontent.com/paradiseuo/paradiseuo-launcher/main/servers.json";
     public const string REMOTE_VERSION_FORMAT = "Remote Version: {0}";
