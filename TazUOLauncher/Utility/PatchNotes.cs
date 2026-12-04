@@ -1,0 +1,112 @@
+#nullable enable
+using System;
+using System.Net;
+using System.Net.Http;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+
+namespace TazUOLauncher;
+
+/// <summary>
+/// Fetches the wiki's Patch Notes page as markdown for the news panel. Reads the page's public source view, which the
+/// wiki's guest page rules open for this page only.
+/// </summary>
+internal static partial class PatchNotes
+{
+    /// <summary>Longest markdown shown; past it, whole sections are dropped and the reader is sent to the wiki.</summary>
+    private const int MAX_LENGTH = 15000;
+
+    private const string SECTION_START = "\n## ";
+    private const string FRONT_MATTER_FENCE = "---";
+
+    /// <summary>
+    /// Fetches the newest patch notes as markdown. Never throws: on any failure it returns a short message that links
+    /// to the wiki instead.
+    /// </summary>
+    /// <returns>Markdown for the news panel.</returns>
+    public static async Task<string> GetMarkdownAsync()
+    {
+        try
+        {
+            using var client = new HttpClient();
+            string page = await client.GetStringAsync(CONSTANTS.PATCH_NOTES_SOURCE_URL);
+
+            string? source = ExtractSource(page);
+            if (string.IsNullOrWhiteSpace(source))
+                return UnavailableMessage();
+
+            return Truncate(AbsoluteLinks(StripFrontMatter(source)));
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            return UnavailableMessage();
+        }
+    }
+
+    /// <summary>Pulls the markdown out of the source view, where Wiki.js prints it HTML-escaped inside one slot.</summary>
+    private static string? ExtractSource(string page)
+    {
+        Match slot = ContentsSlot().Match(page);
+        if (!slot.Success)
+            slot = PreBlock().Match(page);
+        if (!slot.Success)
+            return null;
+
+        // Tags go first, then entities, so markup written in the notes themselves survives.
+        string text = HtmlTag().Replace(slot.Groups["body"].Value, string.Empty);
+        return WebUtility.HtmlDecode(text).Replace("\r\n", "\n").Trim();
+    }
+
+    private static string StripFrontMatter(string markdown)
+    {
+        if (!markdown.StartsWith(FRONT_MATTER_FENCE, StringComparison.Ordinal))
+            return markdown;
+
+        int end = markdown.IndexOf("\n" + FRONT_MATTER_FENCE, FRONT_MATTER_FENCE.Length, StringComparison.Ordinal);
+        return end < 0 ? markdown : markdown[(end + FRONT_MATTER_FENCE.Length + 1)..].TrimStart();
+    }
+
+    /// <summary>Wiki links are relative to the wiki; the launcher needs full addresses to open them in a browser.</summary>
+    private static string AbsoluteLinks(string markdown)
+    {
+        return RelativeLink().Replace(markdown, match =>
+        {
+            string target = match.Groups["target"].Value;
+            string absolute = target.StartsWith('#')
+                ? CONSTANTS.PATCH_NOTES_URL + target
+                : CONSTANTS.WIKI_URL + target;
+            return $"]({absolute})";
+        });
+    }
+
+    /// <summary>Cuts at a section boundary rather than mid-list, so the panel never shows a broken half entry.</summary>
+    private static string Truncate(string markdown)
+    {
+        if (markdown.Length <= MAX_LENGTH)
+            return markdown;
+
+        int cut = markdown.LastIndexOf(SECTION_START, MAX_LENGTH, StringComparison.Ordinal);
+        if (cut <= 0)
+            cut = MAX_LENGTH;
+
+        return markdown[..cut] + $"\n\nOlder patch notes are on the [wiki]({CONSTANTS.PATCH_NOTES_URL}).";
+    }
+
+    private static string UnavailableMessage()
+    {
+        return $"Unable to load the patch notes. Read them on the [wiki]({CONSTANTS.PATCH_NOTES_URL}).";
+    }
+
+    [GeneratedRegex("slot=\"contents\"[^>]*>(?<body>.*?)</template>", RegexOptions.Singleline)]
+    private static partial Regex ContentsSlot();
+
+    [GeneratedRegex("<pre[^>]*>(?<body>.*?)</pre>", RegexOptions.Singleline)]
+    private static partial Regex PreBlock();
+
+    [GeneratedRegex("<[^>]+>")]
+    private static partial Regex HtmlTag();
+
+    [GeneratedRegex(@"\]\((?<target>[/#][^)\s]*)\)")]
+    private static partial Regex RelativeLink();
+}

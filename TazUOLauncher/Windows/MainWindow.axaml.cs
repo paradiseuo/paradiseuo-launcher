@@ -87,7 +87,7 @@ public partial class MainWindow : Window
             return;
         }
         
-        string news = await UpdateHelper.GetNews(LauncherSettings.GetLauncherSaveFile.DownloadChannel);
+        string news = await PatchNotes.GetMarkdownAsync();
         
         var pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().Build();
         news = Markdown.ToHtml(news, pipeline).Replace("<li></li>", ""); //Remove empty list items
