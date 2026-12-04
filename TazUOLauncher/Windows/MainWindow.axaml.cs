@@ -118,7 +118,10 @@ public partial class MainWindow : Window
         catch
         {
         }
-        if (!await AutoUpdateHandler())
+
+        // A launcher update restarts the launcher, so a client download now would only be cut off.
+        bool clientAutoUpdated = viewModel.LauncherUpdateState == LauncherUpdateState.None && await AutoUpdateHandler();
+        if (!clientAutoUpdated)
             HandleUpdates();
     }
     private void SetProfileSelectorComboBox()
@@ -174,11 +177,21 @@ public partial class MainWindow : Window
         if (!UpdateHelper.HaveData(ReleaseChannel.LAUNCHER)) return;
 
         var data = UpdateHelper.ReleaseData[ReleaseChannel.LAUNCHER];
-        if (data.GetVersion() > LauncherVersion.GetLauncherVersion())
+        if (data.GetVersion() <= LauncherVersion.GetLauncherVersion())
+            return;
+
+        viewModel.DangerNoticeString = $"A launcher update is available! ({LauncherVersion.GetLauncherVersion().ToHumanReable()} -> {data.GetVersion().ToHumanReable()})";
+
+        // Without an updater, or inside a protected app bundle, the update can only be done by hand.
+        if (!CanSelfUpdate())
         {
-            viewModel.DangerNoticeString = $"A launcher update is available! ({LauncherVersion.GetLauncherVersion().ToHumanReable()} -> {data.GetVersion().ToHumanReable()})";
             viewModel.ShowLauncherUpdateButton = true;
+            return;
         }
+
+        viewModel.LauncherUpdateState = LauncherUpdateState.Available;
+        if (LauncherSettings.GetLauncherSaveFile.AutoDownloadUpdates)
+            _ = DownloadLauncherUpdateAsync();
     }
     private void UpdateVersionStrings()
     {
@@ -378,6 +391,18 @@ public partial class MainWindow : Window
     }
     public void PlayButtonClicked(object sender, RoutedEventArgs args)
     {
+        switch (viewModel.LauncherUpdateState)
+        {
+            case LauncherUpdateState.Available:
+                _ = DownloadLauncherUpdateAsync();
+                return;
+            case LauncherUpdateState.ReadyToRestart:
+                RestartIntoLauncherUpdate();
+                return;
+            case LauncherUpdateState.Downloading:
+                return;
+        }
+
         ClientHelper.TrySetPlusXUnix();
         if (selectedProfile != null)
             Utility.LaunchClient(selectedProfile, this);
@@ -457,31 +482,53 @@ public partial class MainWindow : Window
             WebLinks.OpenURLInBrowser(viewModel.ServerWebsite);
     }
 
-    /// <summary>Downloads and launches the updater for the latest launcher release.</summary>
+    private static string UpdaterExeName => "ParadiseUOUpdater" + (PlatformHelper.IsWindows ? ".exe" : string.Empty);
+
+    private static string UpdaterFolder => Path.Combine(PathHelper.LauncherPath, "update");
+
+    /// <summary>Path of the downloaded launcher release, kept until the player restarts into it.</summary>
+    private string? pendingLauncherZipPath;
+
+    /// <summary>
+    /// Whether the launcher can replace itself: the updater must be installed, and a macOS app bundle must be in a
+    /// writable location.
+    /// </summary>
+    private static bool CanSelfUpdate()
+    {
+        if (!File.Exists(Path.Combine(UpdaterFolder, UpdaterExeName)))
+            return false;
+
+        return !PathHelper.IsMacAppBundle || PathHelper.CanUpdateAppBundle();
+    }
+
+    /// <summary>Handles the notice bar's Download Launcher button, shown only when the launcher can't update itself.</summary>
     public async void GoToLauncherDownload(object sender, RoutedEventArgs args)
     {
-        const string updateFolder = "update";
-        string updaterExe = "ParadiseUOUpdater" + (PlatformHelper.IsWindows ? ".exe" : string.Empty);
-        string updaterPath = Path.Combine(PathHelper.LauncherPath, updateFolder, updaterExe);
-
-        // Fallback: updater not present (e.g. old install)
-        if (!File.Exists(updaterPath))
+        if (CanSelfUpdate())
         {
-            WebLinks.OpenURLInBrowser(
-                UpdateHelper.HaveData(ReleaseChannel.LAUNCHER)
-                    ? (UpdateHelper.ReleaseData[ReleaseChannel.LAUNCHER].html_url ?? CONSTANTS.LAUNCHER_LATEST_URL)
-                    : CONSTANTS.LAUNCHER_LATEST_URL);
+            await DownloadLauncherUpdateAsync();
             return;
         }
 
-        if (PathHelper.IsMacAppBundle && !PathHelper.CanUpdateAppBundle())
-        {
+        if (PathHelper.IsMacAppBundle)
             viewModel.DangerNoticeString = "ParadiseUO Launcher is installed in a protected location. Download the update and replace the app manually.";
-            WebLinks.OpenURLInBrowser(CONSTANTS.LAUNCHER_LATEST_URL);
-            return;
-        }
 
-        // Download phase — reuse existing progress bar UI
+        WebLinks.OpenURLInBrowser(
+            UpdateHelper.HaveData(ReleaseChannel.LAUNCHER)
+                ? (UpdateHelper.ReleaseData[ReleaseChannel.LAUNCHER].html_url ?? CONSTANTS.LAUNCHER_LATEST_URL)
+                : CONSTANTS.LAUNCHER_LATEST_URL);
+    }
+
+    /// <summary>
+    /// Downloads the latest launcher release while the Play button shows progress, then turns it into Restart Launcher.
+    /// On failure the Play button is handed back, so a broken update never locks the player out.
+    /// </summary>
+    private async Task DownloadLauncherUpdateAsync()
+    {
+        if (viewModel.LauncherUpdateState is LauncherUpdateState.Downloading or LauncherUpdateState.ReadyToRestart)
+            return;
+
+        viewModel.LauncherUpdateState = LauncherUpdateState.Downloading;
         viewModel.ShowLauncherUpdateButton = false;
         viewModel.ShowDownloadProgressBar = true;
         viewModel.DownloadProgressBarPercent = 0;
@@ -492,10 +539,11 @@ public partial class MainWindow : Window
                 viewModel.DownloadProgressBarPercent = (int)(prog.ProgressPercentage * 100));
 
         string? zipPath = await UpdateHelper.DownloadLauncherZip(prog);
+        viewModel.ShowDownloadProgressBar = false;
 
         if (zipPath == null)
         {
-            viewModel.ShowDownloadProgressBar = false;
+            viewModel.LauncherUpdateState = LauncherUpdateState.None;
             viewModel.ShowLauncherUpdateButton = true;
             viewModel.DangerNoticeString = PathHelper.IsMacAppBundle
                 ? "Could not download the app update. Download the latest app bundle manually."
@@ -504,11 +552,22 @@ public partial class MainWindow : Window
                 WebLinks.OpenURLInBrowser(CONSTANTS.LAUNCHER_LATEST_URL);
             return;
         }
-        
-        // Move updater to temp directory so it can update the updater
+
+        pendingLauncherZipPath = Path.GetFullPath(zipPath);
+        viewModel.DangerNoticeString = CONSTANTS.LAUNCHER_UPDATE_READY_NOTICE;
+        viewModel.LauncherUpdateState = LauncherUpdateState.ReadyToRestart;
+    }
+
+    /// <summary>Starts the updater on the downloaded release and closes the launcher; the updater reopens it.</summary>
+    private void RestartIntoLauncherUpdate()
+    {
+        if (pendingLauncherZipPath == null)
+            return;
+
+        // The updater runs from a temp copy so it can replace its own files in update/.
         var tPath = Directory.CreateTempSubdirectory();
-        
-        foreach (var updaterFile in Directory.EnumerateFiles(Path.Combine(PathHelper.LauncherPath, updateFolder)))
+
+        foreach (var updaterFile in Directory.EnumerateFiles(UpdaterFolder))
         {
             try
             {
@@ -519,16 +578,14 @@ public partial class MainWindow : Window
                 Console.Error.WriteLine(e);
             }
         }
-        updaterPath = Path.Combine(tPath.FullName, updaterExe);
+        string updaterPath = Path.Combine(tPath.FullName, UpdaterExeName);
 
         MigrateOldUpdater();
-        
-        // Spawn updater and exit.
+
         // Use absolute paths for all arguments so the updater operates on the correct locations
         // regardless of the working directory it inherits.
         string? rawExe = Process.GetCurrentProcess().MainModule?.FileName;
         string launcherTarget = PathHelper.AppBundlePath ?? (string.IsNullOrEmpty(rawExe) ? string.Empty : Path.GetFullPath(rawExe));
-        string absoluteZipPath = Path.GetFullPath(zipPath);
         // Trim any trailing directory separator: AppDomain.CurrentDomain.BaseDirectory always ends
         // with one, and a path like "C:\foo\bar\" inside quotes makes the \" look like an escaped
         // quote to Windows argument parsing, breaking the argument boundary.
@@ -544,7 +601,7 @@ public partial class MainWindow : Window
         // raw binaries — use false to exec directly.
         Process.Start(new ProcessStartInfo(
             updaterPath,
-            $"{pid} \"{absoluteZipPath}\" \"{absoluteUpdateDirectory}\" \"{launcherTarget}\" \"{CONSTANTS.LAUNCHER_LATEST_URL}\"")
+            $"{pid} \"{pendingLauncherZipPath}\" \"{absoluteUpdateDirectory}\" \"{launcherTarget}\" \"{CONSTANTS.LAUNCHER_LATEST_URL}\"")
         {
             WorkingDirectory = tPath.FullName,
             UseShellExecute = PlatformHelper.IsWindows
@@ -716,6 +773,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
     private string localLauncherVersionString = $"Launcher Version: {LauncherVersion.GetLauncherVersion().ToHumanReable()}";
     private string dangerNoticeString = BuildInfo.IsDebug ? "This is an example warning/info text" : string.Empty;
     private bool playButtonEnabled;
+    private LauncherUpdateState launcherUpdateState;
     private string updateButtonString = string.Empty;
     private bool showLauncherUpdateButton = BuildInfo.IsDebug;
     private bool devChannelSelected;
@@ -905,8 +963,38 @@ public class MainWindowViewModel : INotifyPropertyChanged
         {
             playButtonEnabled = value;
             OnPropertyChanged(nameof(PlayButtonEnabled));
+            OnPropertyChanged(nameof(PlayButtonActive));
         }
     }
+
+    /// <summary>A pending launcher update takes over the Play button until the launcher restarts into it.</summary>
+    public LauncherUpdateState LauncherUpdateState
+    {
+        get => launcherUpdateState; set
+        {
+            launcherUpdateState = value;
+            OnPropertyChanged(nameof(LauncherUpdateState));
+            OnPropertyChanged(nameof(PlayButtonActive));
+            OnPropertyChanged(nameof(PlayButtonText));
+        }
+    }
+
+    /// <summary>Whether the Play button can be clicked, for playing or for the launcher update step it shows.</summary>
+    public bool PlayButtonActive => launcherUpdateState switch
+    {
+        LauncherUpdateState.None => playButtonEnabled,
+        LauncherUpdateState.Downloading => false,
+        _ => true
+    };
+
+    /// <summary>The Play button's label, which names the launcher update step while one is pending.</summary>
+    public string PlayButtonText => launcherUpdateState switch
+    {
+        LauncherUpdateState.Available => CONSTANTS.PLAY_BUTTON_UPDATE_LAUNCHER,
+        LauncherUpdateState.Downloading => CONSTANTS.PLAY_BUTTON_UPDATING_LAUNCHER,
+        LauncherUpdateState.ReadyToRestart => CONSTANTS.PLAY_BUTTON_RESTART_LAUNCHER,
+        _ => CONSTANTS.PLAY_BUTTON_PLAY
+    };
     public string UpdateButtonString
     {
         get => updateButtonString; set
