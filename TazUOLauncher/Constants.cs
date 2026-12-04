@@ -1,6 +1,11 @@
 namespace TazUOLauncher;
 
 internal static class CONSTANTS {
+    public const string PLAY_BUTTON_PLAY = "Play";
+    public const string PLAY_BUTTON_UPDATE_LAUNCHER = "Update Launcher";
+    public const string PLAY_BUTTON_UPDATING_LAUNCHER = "Updating Launcher...";
+    public const string PLAY_BUTTON_RESTART_LAUNCHER = "Restart Launcher";
+    public const string LAUNCHER_UPDATE_READY_NOTICE = "The launcher update is ready. Restart the launcher to finish.";
     public const string DEV_CHANNEL_RELEASE_URL = "https://api.github.com/repos/paradiseuo/paradiseuo-client/releases/latest";
     public const string MAIN_CHANNEL_RELEASE_URL = "https://api.github.com/repos/paradiseuo/paradiseuo-client/releases/latest";
     public const string LAUNCHER_RELEASE_URL = "https://api.github.com/repos/paradiseuo/paradiseuo-launcher/releases/latest";

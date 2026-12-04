@@ -16,3 +16,12 @@ public enum ClientStatus
     NO_LOCAL_CLIENT,
     READY
 }
+
+/// <summary>Progress of a pending launcher update. Anything but <see cref="None"/> takes over the Play button.</summary>
+public enum LauncherUpdateState
+{
+    None,
+    Available,
+    Downloading,
+    ReadyToRestart
+}
