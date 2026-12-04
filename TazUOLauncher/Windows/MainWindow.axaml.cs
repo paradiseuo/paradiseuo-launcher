@@ -482,9 +482,25 @@ public partial class MainWindow : Window
             WebLinks.OpenURLInBrowser(viewModel.ServerWebsite);
     }
 
-    private static string UpdaterExeName => "ParadiseUOUpdater" + (PlatformHelper.IsWindows ? ".exe" : string.Empty);
+    private static string UpdaterExeName => UPDATER_FILE_PREFIX + (PlatformHelper.IsWindows ? ".exe" : string.Empty);
 
-    private static string UpdaterFolder => Path.Combine(PathHelper.LauncherPath, "update");
+    private const string UPDATER_FILE_PREFIX = "ParadiseUOUpdater";
+
+    /// <summary>
+    /// The folder holding the updater: update/ in current releases, or the launcher folder itself in installs made
+    /// from older releases. <see langword="null"/> when neither has it.
+    /// </summary>
+    private static string? FindUpdaterFolder()
+    {
+        string[] candidates = [Path.Combine(PathHelper.LauncherPath, "update"), PathHelper.LauncherPath];
+        foreach (string folder in candidates)
+        {
+            if (File.Exists(Path.Combine(folder, UpdaterExeName)))
+                return folder;
+        }
+
+        return null;
+    }
 
     /// <summary>Path of the downloaded launcher release, kept until the player restarts into it.</summary>
     private string? pendingLauncherZipPath;
@@ -495,7 +511,7 @@ public partial class MainWindow : Window
     /// </summary>
     private static bool CanSelfUpdate()
     {
-        if (!File.Exists(Path.Combine(UpdaterFolder, UpdaterExeName)))
+        if (FindUpdaterFolder() == null)
             return false;
 
         return !PathHelper.IsMacAppBundle || PathHelper.CanUpdateAppBundle();
@@ -561,13 +577,15 @@ public partial class MainWindow : Window
     /// <summary>Starts the updater on the downloaded release and closes the launcher; the updater reopens it.</summary>
     private void RestartIntoLauncherUpdate()
     {
-        if (pendingLauncherZipPath == null)
+        string? updaterFolder = FindUpdaterFolder();
+        if (pendingLauncherZipPath == null || updaterFolder == null)
             return;
 
         // The updater runs from a temp copy so it can replace its own files in update/.
         var tPath = Directory.CreateTempSubdirectory();
 
-        foreach (var updaterFile in Directory.EnumerateFiles(UpdaterFolder))
+        // Only the updater's own files: in older installs it shares the launcher folder.
+        foreach (var updaterFile in Directory.EnumerateFiles(updaterFolder, UPDATER_FILE_PREFIX + "*"))
         {
             try
             {
