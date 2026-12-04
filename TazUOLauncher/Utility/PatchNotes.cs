@@ -17,6 +17,8 @@ internal static partial class PatchNotes
     private const int MAX_LENGTH = 15000;
 
     private const string SECTION_START = "\n## ";
+    private const string TOP_SECTION_START = "\n# ";
+    private const string TITLE = "# Patch Notes\n\n";
 
     /// <summary>Names the launcher to the wiki and its proxy, which may refuse requests with no user agent.</summary>
     private static readonly string USER_AGENT = $"ParadiseUOLauncher/{LauncherVersion.GetLauncherVersion().ToHumanReable(false)}";
@@ -39,7 +41,7 @@ internal static partial class PatchNotes
             if (string.IsNullOrWhiteSpace(source))
                 return UnavailableMessage();
 
-            return Truncate(AbsoluteLinks(StripFrontMatter(source)));
+            return TITLE + Truncate(PlainText(DatedSections(StripFrontMatter(source))));
         }
         catch (Exception e)
         {
@@ -72,17 +74,26 @@ internal static partial class PatchNotes
         return end < 0 ? markdown : markdown[(end + FRONT_MATTER_FENCE.Length + 1)..].TrimStart();
     }
 
-    /// <summary>Wiki links are relative to the wiki; the launcher needs full addresses to open them in a browser.</summary>
-    private static string AbsoluteLinks(string markdown)
+    /// <summary>
+    /// Keeps only the dated sections. The page's own title and intro, and later top-level sections like the archive
+    /// list, are about the wiki page and mean nothing in the launcher.
+    /// </summary>
+    private static string DatedSections(string markdown)
     {
-        return RelativeLink().Replace(markdown, match =>
-        {
-            string target = match.Groups["target"].Value;
-            string absolute = target.StartsWith('#')
-                ? CONSTANTS.PATCH_NOTES_URL + target
-                : CONSTANTS.WIKI_URL + target;
-            return $"]({absolute})";
-        });
+        int start = markdown.IndexOf(SECTION_START, StringComparison.Ordinal);
+        if (start < 0)
+            return markdown;
+
+        string sections = markdown[(start + 1)..];
+        int end = sections.IndexOf(TOP_SECTION_START, StringComparison.Ordinal);
+        return end < 0 ? sections : sections[..end].TrimEnd();
+    }
+
+    /// <summary>Turns wiki links and inline code into their plain text; the panel shows notes, not a web page.</summary>
+    private static string PlainText(string markdown)
+    {
+        string unlinked = MarkdownLink().Replace(markdown, "${text}");
+        return InlineCode().Replace(unlinked, "${text}");
     }
 
     /// <summary>Cuts at a section boundary rather than mid-list, so the panel never shows a broken half entry.</summary>
@@ -109,6 +120,9 @@ internal static partial class PatchNotes
     [GeneratedRegex("<[^>]+>")]
     private static partial Regex HtmlTag();
 
-    [GeneratedRegex(@"\]\((?<target>[/#][^)\s]*)\)")]
-    private static partial Regex RelativeLink();
+    [GeneratedRegex(@"\[(?<text>[^\]]*)\]\([^)]*\)")]
+    private static partial Regex MarkdownLink();
+
+    [GeneratedRegex("`(?<text>[^`]*)`")]
+    private static partial Regex InlineCode();
 }
