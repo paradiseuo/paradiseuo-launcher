@@ -107,7 +107,8 @@
 
             <ScrollViewer x:Name="NewsArea" Margin="5" Padding="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <!-- <TextBlock Text="{Binding NewsContentString}" TextWrapping="Wrap" FontFamily="Mono" FontSize="12" Foreground="White" /> -->
-                <HtmlPanel Text="{Binding NewsContentString}" BaseStylesheet="{StaticResource NewsStyle}" />
+                <!-- Right margin keeps text clear of the scroll bar, which overlays the content instead of taking space. -->
+                <HtmlPanel Text="{Binding NewsContentString}" BaseStylesheet="{StaticResource NewsStyle}" Margin="0,0,14,0" />
             </ScrollViewer>
         </Panel>
 
