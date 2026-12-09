@@ -206,9 +206,13 @@ internal static class UpdateHelper
         });
     }
 
+    /// <summary>Whether the game client is currently running on this machine.</summary>
+    /// <returns><see langword="true"/> if a client process is found.</returns>
+    public static bool IsClientRunning() => Process.GetProcessesByName(CONSTANTS.PROCESS_NAME).Length > 0;
+
     public static async Task<bool> ProcessRunningShouldWeProceed(Window parentWindow)
     {
-        if (Process.GetProcessesByName(CONSTANTS.PROCESS_NAME).Length > 0)
+        if (IsClientRunning())
         {
             return await Utility.ShowConfirmationDialog(
                 parentWindow,
