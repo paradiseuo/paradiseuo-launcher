@@ -6,5 +6,9 @@
     <AssemblyName>ParadiseUOUpdater</AssemblyName>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
+    <!-- The updater only waits for a process, unzips, and starts the launcher, none of which uses reflection,
+         so trimming drops most of the bundled runtime. Invariant globalization also drops the ICU data it never needs. -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 </Project>
