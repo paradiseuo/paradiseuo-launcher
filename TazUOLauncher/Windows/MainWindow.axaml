@@ -8,9 +8,12 @@
     
     <Window.Resources>
         <x:String x:Key="NewsStyle">
+            /* The renderer can draw a line wider than it measured it, most often when Verdana is missing and a
+               fallback font is used, so the right padding leaves room for that overshoot before the panel clips it. */
             body, html { 
                 background-color: black;
                 font-family: 'Verdana', 'Arial', monospace; 
+                padding-right: 24px;
             }
             h1, h2 { 
                 color: #3498db; 
