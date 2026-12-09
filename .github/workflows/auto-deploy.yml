@@ -40,7 +40,7 @@ jobs:
     strategy:
       max-parallel: 1
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        os: [windows-latest, ubuntu-latest]
 
     steps:
       - uses: actions/checkout@v6
@@ -78,8 +78,6 @@ jobs:
         run: |
           if [[ "$RUNNER_OS" == "Windows" ]]; then
             OS="win"
-          elif [[ "$RUNNER_OS" == "macOS" ]]; then
-            OS="osx"
           else
             OS="linux"
           fi
@@ -99,63 +97,9 @@ jobs:
       - name: Build
         run: "dotnet publish '${{ env.PROJ }}' -c Release -o ${{ env.OUTPUT_PATH }}/${{ env.RID }}"
 
-      - name: Set executable permission (Linux/macOS)
+      - name: Set executable permission (Linux)
         if: runner.os != 'Windows'
         run: chmod +x ${{ env.OUTPUT_PATH }}/${{ env.RID }}/*
-
-      - name: Package macOS app bundle
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          set -euo pipefail
-          PUBLISH_DIR="${{ env.OUTPUT_PATH }}/${{ env.RID }}"
-          APP_BUNDLE="${{ env.OUTPUT_PATH }}/${{ env.RID }}-bundle/ParadiseUOLauncher.app"
-          APP_ZIP="$PUBLISH_DIR/${{ env.ZIP_NAME }}.${{ env.RID }}.app.zip"
-
-          mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
-          cp -R "$PUBLISH_DIR/." "$APP_BUNDLE/Contents/MacOS/"
-          cp TazUOLauncher/Resources/icon.icns "$APP_BUNDLE/Contents/Resources/ParadiseUOLauncher.icns"
-          cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-              <key>CFBundleDevelopmentRegion</key><string>en</string>
-              <key>CFBundleDisplayName</key><string>ParadiseUO Launcher</string>
-              <key>CFBundleExecutable</key><string>ParadiseUOLauncher</string>
-              <key>CFBundleIconFile</key><string>ParadiseUOLauncher</string>
-              <key>CFBundleIdentifier</key><string>org.paradiseuo.launcher</string>
-              <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-              <key>CFBundleName</key><string>ParadiseUO Launcher</string>
-              <key>CFBundlePackageType</key><string>APPL</string>
-              <key>CFBundleShortVersionString</key><string>${VERSION}</string>
-              <key>CFBundleVersion</key><string>${VERSION}</string>
-              <key>NSHighResolutionCapable</key><true/>
-              <key>NSPrincipalClass</key><string>NSApplication</string>
-          </dict>
-          </plist>
-          PLIST
-
-          chmod +x "$APP_BUNDLE/Contents/MacOS/ParadiseUOLauncher"
-          chmod +x "$APP_BUNDLE/Contents/MacOS/update/ParadiseUOUpdater"
-          plutil -lint "$APP_BUNDLE/Contents/Info.plist"
-          test -x "$APP_BUNDLE/Contents/MacOS/ParadiseUOLauncher"
-          test -x "$APP_BUNDLE/Contents/MacOS/update/ParadiseUOUpdater"
-          ditto -c -k --sequesterRsrc --keepParent "$APP_BUNDLE" "$APP_ZIP"
-          python3 - "$APP_ZIP" <<'PY'
-          import sys
-          import zipfile
-
-          required = {
-              "ParadiseUOLauncher.app/Contents/Info.plist",
-              "ParadiseUOLauncher.app/Contents/MacOS/ParadiseUOLauncher",
-              "ParadiseUOLauncher.app/Contents/MacOS/update/ParadiseUOUpdater",
-          }
-          with zipfile.ZipFile(sys.argv[1]) as bundle:
-              missing = required - set(bundle.namelist())
-          if missing:
-              raise SystemExit(f"App archive is missing: {', '.join(sorted(missing))}")
-          PY
 
       - name: Create package
         uses: thedoctor0/zip-release@master
@@ -169,9 +113,6 @@ jobs:
         shell: bash
         run: |
           ARTIFACTS="${{ env.OUTPUT_PATH }}/${{ env.RID }}/${{ env.ZIP_NAME }}.${{ env.RID }}.zip"
-          if [[ "$RUNNER_OS" == "macOS" ]]; then
-            ARTIFACTS="$ARTIFACTS,${{ env.OUTPUT_PATH }}/${{ env.RID }}/${{ env.ZIP_NAME }}.${{ env.RID }}.app.zip"
-          fi
           echo "RELEASE_ARTIFACTS=$ARTIFACTS" >> "$GITHUB_ENV"
 
       - name: Get last release commit
