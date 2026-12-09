@@ -248,6 +248,10 @@ public partial class MainWindow : Window
 
         if (clientStatus <= ClientStatus.DOWNLOAD_IN_PROGRESS) return false;
         
+        // Never interrupt someone who is playing: while the client runs, the update waits behind the download
+        // button and the next check (on start, or the hourly one) installs it once the client has closed.
+        if (UpdateHelper.IsClientRunning()) return false;
+
         if (nextDownloadType > ReleaseChannel.INVALID && LauncherSettings.GetLauncherSaveFile.AutoDownloadUpdates)
         {
             await DoNextDownload();
