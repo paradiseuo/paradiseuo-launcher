@@ -206,6 +206,31 @@ internal static class UpdateHelper
         });
     }
 
+    private static readonly HttpClient versionFileClient = CreateVersionFileClient();
+
+    /// <summary>Reads the client version TUO-Deploy published with the latest release, without using the GitHub API.</summary>
+    /// <returns>The published version, or <see langword="null"/> if it can't be read right now (offline, or a release mid-publish).</returns>
+    public static async Task<Version?> TryGetPublishedClientVersion()
+    {
+        try
+        {
+            string text = await versionFileClient.GetStringAsync(CONSTANTS.CLIENT_VERSION_FILE_URL);
+            return Version.TryParse(text.Trim(), out Version? version) ? version : null;
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"Version file check failed: {e.Message}");
+            return null;
+        }
+    }
+
+    private static HttpClient CreateVersionFileClient()
+    {
+        HttpClient client = new() { Timeout = TimeSpan.FromSeconds(15) };
+        client.DefaultRequestHeaders.CacheControl = new System.Net.Http.Headers.CacheControlHeaderValue { NoCache = true };
+        return client;
+    }
+
     /// <summary>Whether the game client is currently running on this machine.</summary>
     /// <returns><see langword="true"/> if a client process is found.</returns>
     public static bool IsClientRunning() => Process.GetProcessesByName(CONSTANTS.PROCESS_NAME).Length > 0;
