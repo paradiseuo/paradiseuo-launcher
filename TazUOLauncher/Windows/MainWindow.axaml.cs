@@ -24,6 +24,9 @@ public partial class MainWindow : Window
     private MainWindowViewModel viewModel;
     private ClientStatus clientStatus = ClientStatus.INITIALIZING;
     private ReleaseChannel nextDownloadType = ReleaseChannel.INVALID;
+    private bool checksInProgress;
+    // The published version that last sent the quick check to the GitHub API, so each new version costs one query.
+    private Version? lastQueriedPublishedVersion;
     private ProfileEditorWindow? profileWindow;
     private Profile? selectedProfile;
     private RelayCommand? refreshPRBuildsCommand;
@@ -63,6 +66,22 @@ public partial class MainWindow : Window
             }
         };
         periodicChecks.Start();
+
+        // Picks up a new client within about a minute, and installs one that waited for the game to close.
+        Timer quickChecks = new Timer(TimeSpan.FromMinutes(1));
+        quickChecks.AutoReset = false;
+        quickChecks.Elapsed += async (sender, args) =>
+        {
+            try
+            {
+                await Dispatcher.UIThread.InvokeAsync(QuickUpdateCheckAsync);
+            }
+            finally
+            {
+                quickChecks.Start();
+            }
+        };
+        quickChecks.Start();
     }
     protected override void OnClosing(WindowClosingEventArgs e)
     {
@@ -102,6 +121,18 @@ public partial class MainWindow : Window
         SetProfileSelectorComboBox();
     }
     private async Task DoChecksAsync()
+    {
+        checksInProgress = true;
+        try
+        {
+            await RunChecksAsync();
+        }
+        finally
+        {
+            checksInProgress = false;
+        }
+    }
+    private async Task RunChecksAsync()
     {
         var newsTask = LoadNews();
         var remoteVersionInfo = UpdateHelper.GetAllReleaseData(LauncherSettings.GetLauncherSaveFile.DownloadChannel);
@@ -240,6 +271,33 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
+    /// Runs every minute: asks GitHub for full release data only when the published version file shows a client
+    /// newer than the one already known, and otherwise installs an update that was held back while a client ran.
+    /// </summary>
+    /// <remarks>
+    /// "A client ran" means any ParadiseUO process, so with several clients open the update waits for the last one.
+    /// </remarks>
+    private async Task QuickUpdateCheckAsync()
+    {
+        if (checksInProgress || clientStatus == ClientStatus.DOWNLOAD_IN_PROGRESS || viewModel.LauncherUpdateState != LauncherUpdateState.None)
+            return;
+
+        Version? published = await UpdateHelper.TryGetPublishedClientVersion();
+        ReleaseChannel channel = LauncherSettings.GetLauncherSaveFile.DownloadChannel;
+        Version known = UpdateHelper.HaveData(channel) ? UpdateHelper.ReleaseData[channel].GetVersion() : new Version(0, 0, 0);
+
+        if (published != null && published > known && published != lastQueriedPublishedVersion)
+        {
+            lastQueriedPublishedVersion = published;
+            await DoChecksAsync();
+            return;
+        }
+
+        if (nextDownloadType != ReleaseChannel.INVALID && nextDownloadType != ReleaseChannel.LAUNCHER)
+            await AutoUpdateHandler();
+    }
+
+    /// <summary>
     /// Must be called after ClientUpdateChecks
     /// </summary>
     private async Task<bool> AutoUpdateHandler()
@@ -248,8 +306,8 @@ public partial class MainWindow : Window
 
         if (clientStatus <= ClientStatus.DOWNLOAD_IN_PROGRESS) return false;
         
-        // Never interrupt someone who is playing: while the client runs, the update waits behind the download
-        // button and the next check (on start, or the hourly one) installs it once the client has closed.
+        // Never interrupt someone who is playing: while any client runs, the update waits behind the download
+        // button, and the minute check installs it once the last client has closed.
         if (UpdateHelper.IsClientRunning()) return false;
 
         if (nextDownloadType > ReleaseChannel.INVALID && LauncherSettings.GetLauncherSaveFile.AutoDownloadUpdates)

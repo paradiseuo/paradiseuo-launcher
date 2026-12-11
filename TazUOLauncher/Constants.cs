@@ -9,6 +9,10 @@ internal static class CONSTANTS {
     public const string DEV_CHANNEL_RELEASE_URL = "https://api.github.com/repos/paradiseuo/paradiseuo-client/releases/latest";
     public const string MAIN_CHANNEL_RELEASE_URL = "https://api.github.com/repos/paradiseuo/paradiseuo-client/releases/latest";
     public const string LAUNCHER_RELEASE_URL = "https://api.github.com/repos/paradiseuo/paradiseuo-launcher/releases/latest";
+    // A small file TUO-Deploy publishes beside each client release, holding just its version. Release files
+    // aren't counted against GitHub's API limit, so the launcher can check this every minute and only asks the
+    // API (60 requests an hour per connection) when the version actually changes.
+    public const string CLIENT_VERSION_FILE_URL = "https://github.com/paradiseuo/paradiseuo-client/releases/latest/download/version.txt";
     public const string LAUNCHER_LATEST_URL = "https://github.com/paradiseuo/paradiseuo-launcher/releases/latest";
     public const string NET472_CHANNEL_RELEASE_URL = "https://api.github.com/repos/paradiseuo/paradiseuo-client/releases/latest";
     public const string WIKI_URL = "https://paradiseuo.com";
