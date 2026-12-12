@@ -14,7 +14,6 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
-using Markdig;
 
 namespace TazUOLauncher;
 
@@ -94,27 +93,88 @@ public partial class MainWindow : Window
 
     private async Task LoadNews()
     {
-        if (BuildInfo.IsDebug)
-        {
-            viewModel.NewsContentString =
-                "<h1> This is some dummy news for <code>debugging</code> </h1> <p>With some more text</p> <ul>" +
-                "<li>And a list of some sort of some longer text for testing</li>" +
-                "<li><a href='wee.com'>link</a></li>" +
-                "<li><code>And some code</code></li>" +
-                "<li>Added <em>Sound</em> APIs to for <code>Legion Scripting</code> - <a href=\"https://github.com/PlayTazUO/TazUO/pull/362\">P.R 362</a> (<a href=\"https://github.com/fpw\">fpw</a>)</li>\n<li>Added <code>API.PickUpToCursor</code>, <code>API.DropFromCursor</code> and <code>API.GetHeldItem</code> - (<a href=\"https://github.com/bittiez\">bittiez</a>)</li>\n<li>Added <code>IsHidden</code>, <code>IsGargoyle</code>, <code>IsMounted</code>, <code>IsDrivingBoat</code>, and <code>IsRunning</code> to <code>ApiMobile</code> - (<a href=\"https://github.com/bittiez\">bittiez</a>)</li>\n<li>Added <code>API.ScriptName</code> and <code>API.ScriptPath</code> - (<a href=\"https://github.com/bittiez\">bittiez</a>)</li>\n<li>Added missing API documentation types - <a href=\"https://github.com/PlayTazUO/TazUO/pull/369\">P.R 369</a>, <a href=\"https://github.com/PlayTazUO/TazUO/pull/370\">P.R 370</a>, <a href=\"https://github.com/PlayTazUO/TazUO/pull/371\">P.R 371</a> (<a href=\"https://github.com/yuval-po\">yuval-po</a>)</li>\n<li>Added <code>API.GetPartyLeader()</code> - (<a href=\"https://github.com/bittiez\">bittiez</a>)</li>\n<li>Added optional entries tuple to <code>ReplyGump</code> - (<a href=\"https://github.com/bittiez\">bittiez</a>)</li>\n<li>Fixed QueueMoveItem* methods defaulting to 1 item from the stack instead of the entire stack - (<a href=\"https://github.com/bittiez\">bittiez</a>)</li>\n<li>Added <code>ApiItem.OnGround</code> to see if an item is on the ground or not - (<a href=\"https://github.com/bittiez\">bittiez</a>)</li>\n<li>Generate py builtins file when updating API to negate the need for import API - (<a href=\"https://github.com/bittiez\">bittiez</a>)</li>\n<li><code>ApiGameObject</code> position(X, Y, Z) are now pulled directly to reflect live changes - (<a href=\"https://github.com/bittiez\">bittiez</a>)</li>\n<li>Incorporate cancellation token to avoid continueing to process api calls after a script has stopped - (<a href=\"https://github.com/bittiez\">bittiez</a>)</li>\n<li>Added <code>API.DressItems</code> to use the dress agent from scripts - (<a href=\"https://github.com/fspy\">fspy</a>)</li>\n<li>Fix IronPython type mismatch crash when passing serial lists to API - (<a href=\"https://github.com/fspy\">fspy</a>)</li>" +
-                "</ul><br><br>";
-            return;
-        }
-        
-        string news = await PatchNotes.GetMarkdownAsync();
-        
-        var pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().Build();
-        news = Markdown.ToHtml(news, pipeline).Replace("<li></li>", ""); //Remove empty list items
-        news += "<br><br>"; //Add some spacing at the bottom to make sure our scroll area doesn't cut it off..
-        //Console.WriteLine(news);
-        
-        viewModel.NewsContentString = news;
+        string news = BuildInfo.IsDebug
+            ? "# Patch Notes\n\n## 2026.01.01\n- A short line\n- A much longer line that runs on and on so that it has to wrap at least once inside the patch notes panel, to check the wrapping\n  - A nested line under it\n- A line with *emphasis* and **strong** text\n\nOlder patch notes are on the [wiki](https://paradiseuo.com/patch_notes)."
+            : await PatchNotes.GetMarkdownAsync();
+
+        Dispatcher.UIThread.Post(() => ShowNews(news));
     }
+
+    private static readonly System.Text.RegularExpressions.Regex NewsLink = new(@"\[(?<text>[^\]]*)\]\((?<url>[^)]*)\)");
+    private static readonly System.Text.RegularExpressions.Regex NewsEmphasis = new(@"\*{1,2}(?<text>[^*\n]+?)\*{1,2}");
+
+    /// <summary>
+    /// Fills the news panel from the patch notes' markdown, one wrapping text block per heading, bullet, or line.
+    /// Native text is measured and drawn with the same font, so no line can run past the panel's edge.
+    /// </summary>
+    private void ShowNews(string markdown)
+    {
+        NewsPanel.Children.Clear();
+
+        foreach (string raw in markdown.Replace("\r\n", "\n").Split('\n'))
+        {
+            string line = raw.TrimEnd();
+
+            if (line.Length == 0)
+                continue;
+
+            int indent = line.Length - line.TrimStart().Length;
+            string text = line.Trim();
+
+            if (text.StartsWith("### "))
+                NewsPanel.Children.Add(NewsText(text[4..], 14, "#AB7100", FontWeight.Bold, new Thickness(0, 8, 0, 0)));
+            else if (text.StartsWith("## "))
+                NewsPanel.Children.Add(NewsText(text[3..], 16, "#3498db", FontWeight.Bold, new Thickness(0, 12, 0, 2)));
+            else if (text.StartsWith("# "))
+                NewsPanel.Children.Add(NewsText(text[2..], 20, "#3498db", FontWeight.Bold, new Thickness(0, 0, 0, 4)));
+            else if (text.StartsWith("- ") || text.StartsWith("* "))
+                NewsPanel.Children.Add(NewsBullet(text[2..], indent / 2));
+            else
+                NewsPanel.Children.Add(NewsText(text, 13, "#FFFFFF", FontWeight.Normal, new Thickness(0, 4, 0, 0)));
+        }
+
+        // Room at the bottom so the last line clears the panel's edge when scrolled all the way down.
+        NewsPanel.Children.Add(new Border { Height = 24 });
+    }
+
+    private static string NewsPlain(string text)
+    {
+        string unlinked = NewsLink.Replace(text, "${text} (${url})");
+        return NewsEmphasis.Replace(unlinked, "${text}");
+    }
+
+    private static TextBlock NewsText(string text, double size, string color, FontWeight weight, Thickness margin)
+    {
+        return new TextBlock
+        {
+            Text = NewsPlain(text),
+            TextWrapping = TextWrapping.Wrap,
+            FontSize = size,
+            FontWeight = weight,
+            Foreground = Brush.Parse(color),
+            Margin = margin
+        };
+    }
+
+    private static Control NewsBullet(string text, int level)
+    {
+        var grid = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("Auto,*"),
+            Margin = new Thickness(8 + 16 * level, 0, 0, 0)
+        };
+
+        var dot = new TextBlock { Text = "\u2022", FontSize = 13, Foreground = Brushes.White, Margin = new Thickness(0, 0, 6, 0) };
+        TextBlock body = NewsText(text, 13, "#FFFFFF", FontWeight.Normal, new Thickness(0));
+
+        Grid.SetColumn(dot, 0);
+        Grid.SetColumn(body, 1);
+        grid.Children.Add(dot);
+        grid.Children.Add(body);
+
+        return grid;
+    }
+
     private async void LoadProfiles()
     {
         await ProfileManager.GetAllProfiles();
