@@ -6,66 +6,6 @@
     xmlns:avaloniaEdit="https://github.com/avaloniaui/avaloniaedit"
     mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="650" Width="900" Height="650" CanResize="False" x:DataType="vm:MainWindowViewModel" x:Class="TazUOLauncher.MainWindow" Icon="resm:TazUOLauncher.Resources.icon.ico?assembly=ParadiseUOLauncher" Title="ParadiseUO Launcher">
     
-    <Window.Resources>
-        <x:String x:Key="NewsStyle">
-            /* The renderer can draw a line wider than it measured it, most often when Verdana is missing and a
-               fallback font is used, so the right padding leaves room for that overshoot before the panel clips it. */
-            body, html { 
-                background-color: black;
-                font-family: 'Verdana', 'Arial', monospace; 
-                padding-right: 24px;
-            }
-            h1, h2 { 
-                color: #3498db; 
-                border-bottom: 1px solid #246a99;
-                font-family: 'Verdana', 'Arial', monospace;  
-            }
-            h3 { 
-                color: #AB7100;
-                margin: 10px 0px 0px 0px;
-                font-family: 'Verdana', 'Arial', monospace; 
-            }
-            ol, ul { 
-                color: #FFFFFF;
-                list-style-type: disc;
-                margin-left: 20px;
-                margin-bottom: 0px;
-                margin-top: 0px;
-                font-family: 'Verdana', 'Arial', monospace; 
-            }
-            /* The renderer's built-in stylesheet gives nested lists circle and square markers, drawn as "o"; these
-               selectors match its specificity so every level keeps the plain dot. */
-            ul ul, ol ul, ul ul ul, ol ol ul, ol ul ul, ul ol ul {
-                list-style-type: disc;
-            }
-            li { 
-                color: #FFFFFF; 
-                list-style-type: disc;
-                margin-bottom: 1px;
-                font-family: 'Verdana', 'Arial', monospace; 
-            }
-            p { 
-                color: #FFFFFF;
-                font-family: 'Verdana', 'Arial', monospace; 
-            }
-            code, pre {
-                display: inline-block;
-                background-color: #212121;
-                padding-left: 1px;
-                color: #00ff00;
-                vertical-align: middle;
-                font-family: 'Verdana', 'Arial', monospace;
-                font-size: 0.9em;
-            }
-            a {                 
-                color: #0090ff;
-                font-style: italic;
-                text-decoration: none;
-                font-family: 'Verdana', 'Arial', monospace; 
-            }
-        </x:String>
-    </Window.Resources>
-    
     <Canvas x:Name="MainCanvas" Width="{Binding $parent.Bounds.Width}" Height="{Binding $parent.Bounds.Height}" Background="Black">
         <Image x:Name="BackgroundImage" Stretch="Fill" Width="{Binding $parent.Bounds.Width}" Height="{Binding $parent.Bounds.Height}" Opacity="1">
             <!-- <Image.OpacityMask> -->
@@ -109,9 +49,9 @@
             <Border CornerRadius="5" Background="#212121" Opacity="0.75" />
 
             <ScrollViewer x:Name="NewsArea" Margin="5" Padding="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <!-- <TextBlock Text="{Binding NewsContentString}" TextWrapping="Wrap" FontFamily="Mono" FontSize="12" Foreground="White" /> -->
-                <!-- Right margin keeps text clear of the scroll bar, which overlays the content instead of taking space. -->
-                <HtmlPanel Text="{Binding NewsContentString}" BaseStylesheet="{StaticResource NewsStyle}" Margin="0,0,14,0" />
+                <!-- Built in code from the patch notes. Native text measures and draws with one font, so lines always wrap
+                     inside the panel. The right margin keeps text clear of the scroll bar, which overlays the content. -->
+                <StackPanel x:Name="NewsPanel" Margin="0,0,14,0" Spacing="3" />
             </ScrollViewer>
         </Panel>
 
